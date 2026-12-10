@@ -1,0 +1,38 @@
+{
+    "name": "elysch/mitalteli-chart-family-book",
+    "description": "A webtrees custom module to add a chart of an individual’s ancestors and descendants, as a family book, enhanced with marriages, images, and more.",
+    "license": [
+        "GPL-3.0-or-later"
+    ],
+    "keywords": [
+        "webtrees",
+        "custom module"
+    ],
+    "type": "webtrees-module",
+    "authors": [
+        {
+            "name": "Ely Schoenfeld",
+            "homepage": "https://github.com/elysch",
+            "role": "Developer"
+        }
+    ],
+    "homepage": "https://github.com/elysch/webtrees-mitalteli-chart-family-book",
+    "support": {
+        "issues": "https://github.com/elysch/webtrees-mitalteli-chart-family-book/issues"
+    },
+    "repositories": [
+        {
+            "url": "https://github.com/elysch/webtrees-mitalteli-chart-family-book.git",
+            "type": "git"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "conflict": {
+        "fisharebest/webtrees": "<2.0.0"
+    },
+    "config": {
+        "prepend-autoloader": false
+    }
+}
