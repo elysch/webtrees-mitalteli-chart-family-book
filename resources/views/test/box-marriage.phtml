@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Stand-in for chart-box-marriage.phtml used by the self-tests: a box only when the family has a marriage.
+ *
+ * @var \Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\SelfTestFamily|null $family
+ */
+
+if ($family === null || !$family->hasMarriage()) {
+    return;
+}
+
+$height = $family->dataHeight();
+
+?>
+<div class="wt-chart-box" data-fb-box="1" data-fb-name="Marriage"<?= $height > 0 ? ' style="min-height: ' . $height . 'px;"' : '' ?>>Marriage</div>

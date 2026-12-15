@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Individual;
+
+/**
+ * One couple of the individual of the chart: the individual, the marriage / divorce data and the spouse, always together.
+ *
+ * @var Individual  $individual
+ * @var Family      $family
+ * @var string      $position      'only' | 'first' | 'middle' | 'last': the place of this couple among the families of the individual
+ * @var string      $group         Id of the group of connectors that join the individual (all its couples) with the parents
+ * @var bool        $marriages
+ * @var bool        $divorces
+ * @var int         $places_format
+ * @var bool        $extra_images
+ * @var String      $module_name
+ * @var Object      $module
+ */
+
+$box_args = [
+    'places_format' => $places_format,
+    'extra_images'  => $extra_images,
+    'module_name'   => $module_name,
+    'module'        => $module,
+    'debug'         => $debug,
+];
+
+// Which vertical pieces of the connector this couple needs:
+// - above the individual: the line that comes from the previous couple,
+// - the stub of the individual's box (webtrees' own child bracket pieces),
+// - next to the marriage data and next to the spouse: the line that goes on to the next couple.
+// An individual with a single couple ('only') has a line that ends in the middle of the couple, where the line to the parents starts.
+$above  = $position === 'middle' || $position === 'last';
+$stub   = $position === 'last' ? 'last' : ($position === 'middle' ? 'middle' : 'first');
+$beside = $position === 'first' || $position === 'middle' ? 'full' : ($position === 'only' ? 'half' : 'none');
+$below  = $position === 'first' || $position === 'middle';
+
+$g = 'data-fb-v="1" data-fb-group="' . e($group) . '"';
+
+?>
+<?php /* Grid [content | 1rem connector] x [top 1fr | marriage data | bottom 1fr]. The two 1fr rows always have the same height, so the middle row
+         (the marriage data) is exactly in the middle of the couple, the individual is flush against it from above and the spouse from below. */ ?>
+<div class="mitalteli-fb-couple" data-fb="couple" data-fb-position="<?= e($position) ?>">
+    <div class="mitalteli-fb-couple-top">
+        <div class="mitalteli-fb-couple-fill">
+            <?php if ($above) : ?>
+                <div class="wt-chart-horizontal-spacer mitalteli-fb-vseg" <?= $g ?>></div>
+            <?php endif ?>
+        </div>
+        <div class="mitalteli-fb-couple-row">
+            <div class="mitalteli-fb-couple-box" data-fb-role="individual" data-fb-stub="1" data-fb-group="<?= e($group) ?>">
+                <?= view($module_name . '::chart-box', ['individual' => $individual] + $box_args) ?>
+            </div>
+            <div class="wt-chart-horizontal-spacer">
+                <?php if ($stub === 'first') : ?>
+                    <div class="wt-chart-horizontal-first-child" <?= $g ?>></div>
+                <?php elseif ($stub === 'last') : ?>
+                    <div class="wt-chart-horizontal-last-child" <?= $g ?>></div>
+                <?php else : ?>
+                    <div class="wt-chart-horizontal-middle-child" <?= $g ?>><div class="wt-chart-horizontal-line"></div></div>
+                <?php endif ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="mitalteli-fb-couple-box mitalteli-fb-couple-marriage" data-fb-role="marriage">
+        <?php if ($marriages) : ?>
+            <?= view($module_name . '::chart-box-marriage', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+        <?php endif ?>
+        <?php if ($divorces) : ?>
+            <?= view($module_name . '::chart-box-divorce', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+        <?php endif ?>
+    </div>
+    <?php if ($beside === 'full') : ?>
+        <div class="wt-chart-horizontal-spacer mitalteli-fb-vseg mitalteli-fb-couple-link-marriage" <?= $g ?>></div>
+    <?php elseif ($beside === 'half') : ?>
+        <div class="wt-chart-horizontal-spacer mitalteli-fb-vhalf mitalteli-fb-couple-link-marriage"><div class="mitalteli-fb-vhalf-top" <?= $g ?>></div></div>
+    <?php endif ?>
+
+    <div class="mitalteli-fb-couple-box mitalteli-fb-couple-spouse" data-fb-role="spouse">
+        <?= view($module_name . '::chart-box', ['individual' => $family->spouse($individual)] + $box_args) ?>
+    </div>
+    <?php if ($below) : ?>
+        <div class="wt-chart-horizontal-spacer mitalteli-fb-vseg mitalteli-fb-couple-link-spouse" <?= $g ?>></div>
+    <?php endif ?>
+</div>

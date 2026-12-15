@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Individual;
 use Illuminate\Support\Collection;
 
@@ -16,7 +15,7 @@ use Illuminate\Support\Collection;
 ?>
 <div class="align-self-center">
     <?php foreach ($children as $n => $child) : ?>
-        <?php $grandchildren = $child->spouseFamilies()->map(static function (Family $family): Collection {
+        <?php $grandchildren = $child->spouseFamilies()->map(static function ($family) {
             return $family->children();
         })->flatten() ?>
         <div class="d-flex justify-content-end">

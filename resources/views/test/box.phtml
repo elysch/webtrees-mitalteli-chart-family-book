@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Stand-in for chart-box.phtml used by the self-tests: a plain box with a known minimum height.
+ *
+ * @var \Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\SelfTestIndividual|null $individual
+ */
+
+if ($individual === null) {
+    echo '<div class="wt-chart-box" data-fb-box="1"></div>';
+
+    return;
+}
+
+$height = $individual->height();
+
+?>
+<div class="wt-chart-box" data-fb-box="1" data-fb-name="<?= e($individual->name()) ?>"<?= $height > 0 ? ' style="min-height: ' . $height . 'px;"' : '' ?>><?= e($individual->name()) ?></div>

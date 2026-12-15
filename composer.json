@@ -34,5 +34,6 @@
     },
     "config": {
         "prepend-autoloader": false
-    }
+    },
+    "disclaimer": "This project does NOT use PHP Composer. This file is used only for convenience, to hold metadata about the project."
 }

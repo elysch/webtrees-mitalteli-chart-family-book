@@ -1,0 +1,473 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * Settings page of the module: self-tests of the chart layout. They can be run all together or one by one.
+ *
+ * @var string                                          $title
+ * @var array<int,array{id:string,title:string,description:string}> $cases
+ * @var string                                          $fixture_url  URL of a test page, with __CASE__ where the id of the case goes
+ * @var string                                          $module_name
+ * @var string                                          $module_version
+ */
+
+$labels = [
+    'run'          => I18N::translate('Run'),
+    'running'      => I18N::translate('Running…'),
+    'passed'       => I18N::translate('Passed'),
+    'failed'       => I18N::translate('Failed'),
+    'pending'      => I18N::translate('Not run yet'),
+    'error'        => I18N::translate('Error'),
+    'all_passed'   => I18N::translate('All the tests passed'),
+    'some_failed'  => I18N::translate('Some tests failed'),
+    // The placeholders are filled in by the script, so they are given back unchanged.
+    'summary'      => I18N::translate('%1$s passed, %2$s failed, %3$s not run', '%1$s', '%2$s', '%3$s'),
+    'no_chart'     => I18N::translate('The test page did not draw the chart.'),
+    'load_error'   => I18N::translate('The test page could not be loaded.'),
+];
+
+?>
+<style type="text/css">
+    .fb-tests td { vertical-align: middle; }
+    .fb-tests .fb-status { white-space: nowrap; }
+    .fb-tests .fb-details { font-size: .9em; margin: .25rem 0 0 0; padding-left: 1.25rem; }
+    .fb-tests .fb-fail { color: #b02a37; }
+    .fb-tests .fb-ok { color: #198754; }
+    #fb-running { display: none; }
+    .fb-frame { position: fixed; left: -20000px; top: 0; width: 4400px; height: 2600px; border: 0; visibility: hidden; }
+</style>
+
+<h1><?= e($title) ?></h1>
+
+<p>
+    <?= I18N::translate('These tests draw the chart with the real templates of the module for many edge cases (several marriages, no marriage data, tall ancestors, boxes of different heights…) and measure the result in your browser.') ?>
+    <?= I18N::translate('They do not use or change the data of any family tree.') ?>
+</p>
+
+<div class="mb-3">
+    <button type="button" id="fb-run-all" class="btn btn-primary"><?= I18N::translate('Run all the tests') ?></button>
+    <span id="fb-summary" class="ml-3 ms-3 font-weight-bold fw-bold"></span>
+</div>
+
+<div id="fb-running"><?= view($module_name . '::modules/mitalteli-family-book-chart/loading', ['text' => I18N::translate('Running the tests…'), 'overlay' => false]) ?></div>
+
+<table class="table table-sm table-bordered fb-tests" id="fb-table">
+    <thead>
+        <tr>
+            <th><?= I18N::translate('Test') ?></th>
+            <th><?= I18N::translate('Result') ?></th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($cases as $case) : ?>
+            <tr data-case="<?= e($case['id']) ?>">
+                <td>
+                    <strong><?= e($case['title']) ?></strong>
+                    <div class="text-muted"><?= e($case['description']) ?></div>
+                    <ul class="fb-details list-unstyled" hidden></ul>
+                </td>
+                <td class="fb-status"><span class="badge badge-secondary bg-secondary"><?= $labels['pending'] ?></span></td>
+                <td class="text-nowrap">
+                    <button type="button" class="btn btn-sm btn-secondary fb-run"><?= $labels['run'] ?></button>
+                    <a class="btn btn-sm btn-link" target="_blank" rel="noopener" href="<?= e(str_replace('__CASE__', rawurlencode($case['id']), $fixture_url)) ?>"><?= I18N::translate('Preview') ?></a>
+                </td>
+            </tr>
+        <?php endforeach ?>
+        <?php /* Tests of the tests: they check that the measurements do detect a broken layout. They run in the browser only. */ ?>
+        <?php foreach (['meta-junction' => [I18N::translate('The tests detect a line that misses its bracket'), I18N::translate('A deliberately broken drawing must be reported as failed by the junction check.')], 'meta-gap' => [I18N::translate('The tests detect a gap inside a couple'), I18N::translate('A deliberately broken drawing must be reported as failed by the couple check.')], 'meta-coverage' => [I18N::translate('The tests detect a broken vertical line'), I18N::translate('A deliberately broken drawing must be reported as failed by the connector check.')]] as $meta_id => [$meta_title, $meta_description]) : ?>
+            <tr data-case="<?= e($meta_id) ?>" data-meta="1">
+                <td>
+                    <strong><?= e($meta_title) ?></strong>
+                    <div class="text-muted"><?= e($meta_description) ?></div>
+                    <ul class="fb-details list-unstyled" hidden></ul>
+                </td>
+                <td class="fb-status"><span class="badge badge-secondary bg-secondary"><?= $labels['pending'] ?></span></td>
+                <td class="text-nowrap"><button type="button" class="btn btn-sm btn-secondary fb-run"><?= $labels['run'] ?></button></td>
+            </tr>
+        <?php endforeach ?>
+    </tbody>
+</table>
+
+<p class="text-muted small"><?= e($module_name) ?> <?= e($module_version) ?></p>
+
+<script type="text/javascript">
+(function () {
+    'use strict';
+
+    var LABELS      = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+    var FIXTURE_URL = <?= json_encode($fixture_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var TOLERANCE   = 2.5;   // pixels
+    var running     = false;
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Measurements. Every check receives the document of a test page and returns {id, title, problems: []}.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    function rect(element) { return element.getBoundingClientRect(); }
+    function middle(r) { return (r.top + r.bottom) / 2; }
+    function round(n) { return Math.round(n * 10) / 10; }
+    function all(root, selector) { return Array.prototype.slice.call(root.querySelectorAll(selector)); }
+    function boxesOf(element) { return all(element, '[data-fb-box]'); }
+    function unionOf(rects) {
+        return rects.reduce(function (u, r) {
+            return u === null ? {top: r.top, bottom: r.bottom, left: r.left, right: r.right} : {top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom), left: Math.min(u.left, r.left), right: Math.max(u.right, r.right)};
+        }, null);
+    }
+    function expectations(doc) {
+        var fixture = doc.getElementById('fb-fixture');
+        try { return JSON.parse(fixture.getAttribute('data-expect') || '{}'); } catch (e) { return {}; }
+    }
+
+    // The people of a couple are together: individual, marriage data and spouse (or husband, marriage, divorce and wife), in this order, without gaps.
+    function checkTogether(doc) {
+        var problems = [];
+        var blocks = all(doc, '[data-fb="couple"]').map(function (c) { return {name: 'couple', el: c, roles: ['individual', 'marriage', 'spouse']}; })
+            .concat(all(doc, '[data-fb="parents"]').map(function (c) { return {name: 'parents', el: c, roles: ['husband', 'marriage', 'divorce', 'wife']}; }));
+
+        blocks.forEach(function (block, n) {
+            var boxes = [];
+            block.roles.forEach(function (role) {
+                all(block.el, '[data-fb-role="' + role + '"]').forEach(function (wrapper) {
+                    if (wrapper.closest('[data-fb="' + block.name + '"]') !== block.el) { return; }
+                    boxesOf(wrapper).forEach(function (box) { boxes.push({role: role, rect: rect(box)}); });
+                });
+            });
+            for (var i = 1; i < boxes.length; i++) {
+                var gap = boxes[i].rect.top - boxes[i - 1].rect.bottom;
+                if (gap > 8) {
+                    problems.push(block.name + ' #' + (n + 1) + ': gap of ' + round(gap) + 'px between the ' + boxes[i - 1].role + ' and the ' + boxes[i].role);
+                }
+                if (gap < -TOLERANCE) {
+                    problems.push(block.name + ' #' + (n + 1) + ': the ' + boxes[i].role + ' overlaps the ' + boxes[i - 1].role + ' by ' + round(-gap) + 'px');
+                }
+                if (Math.abs(boxes[i].rect.left - boxes[i - 1].rect.left) > TOLERANCE) {
+                    problems.push(block.name + ' #' + (n + 1) + ': the ' + boxes[i].role + ' is not aligned with the ' + boxes[i - 1].role);
+                }
+            }
+        });
+
+        return {id: 'together', title: 'The two people of every couple are together, with the marriage data between them', problems: problems};
+    }
+
+    // The line that enters a block of ancestors must hit the vertical line of its bracket (between the husband and the wife).
+    function checkJunctions(doc) {
+        var problems = [];
+
+        all(doc, '[data-fb-link]').forEach(function (link, n) {
+            var root = doc.querySelector('[data-fb-root="' + link.getAttribute('data-fb-target') + '"]');
+            if (root === null) { problems.push('line #' + (n + 1) + ': its block of ancestors was not found'); return; }
+            var husband = root.querySelector('[data-fb-role="husband"]');
+            var wife    = root.querySelector('[data-fb-role="wife"]');
+            var y       = rect(link).bottom - 0.5;
+            var top     = middle(rect(husband));
+            var bottom  = middle(rect(wife));
+
+            if (y < top - TOLERANCE || y > bottom + TOLERANCE) {
+                problems.push('line #' + (n + 1) + ' arrives at y=' + round(y) + ' but the bracket of its ancestors goes from ' + round(top) + ' to ' + round(bottom));
+            }
+            var spacer = link.parentElement;
+            if (Math.abs(rect(spacer).right - rect(root).left) > TOLERANCE) {
+                problems.push('line #' + (n + 1) + ' does not reach the block of ancestors (' + round(rect(root).left - rect(spacer).right) + 'px apart)');
+            }
+        });
+
+        return {id: 'junctions', title: 'Every line meets the bracket of the people it leads to', problems: problems};
+    }
+
+    // From the box of each person to the line that goes to the ancestors there must be an unbroken vertical line.
+    function checkConnectors(doc) {
+        var problems = [];
+        var groups = {};
+
+        all(doc, '[data-fb-group]').forEach(function (element) {
+            var group = element.getAttribute('data-fb-group');
+            groups[group] = groups[group] || {stubs: [], segments: [], links: []};
+            if (element.hasAttribute('data-fb-stub')) { groups[group].stubs.push(element); }
+            if (element.hasAttribute('data-fb-v')) { groups[group].segments.push(element); }
+            if (element.hasAttribute('data-fb-link')) { groups[group].links.push(element); }
+        });
+
+        Object.keys(groups).forEach(function (name, n) {
+            var group = groups[name];
+            if (group.links.length === 0 || group.stubs.length === 0) { return; }
+
+            var link = rect(group.links[0]);
+            var ys   = group.stubs.map(function (stub) { return middle(rect(stub)); });
+            var from = Math.min.apply(null, ys.concat([link.bottom - 0.5]));
+            var to   = Math.max.apply(null, ys.concat([link.bottom - 0.5]));
+            var segs = group.segments.map(function (segment) { var r = rect(segment); return [r.top, r.bottom, r.right]; }).sort(function (a, b) { return a[0] - b[0]; });
+
+            // Join the pieces that touch each other and look for a piece that covers everything.
+            var merged = [];
+            segs.forEach(function (s) {
+                var last = merged[merged.length - 1];
+                if (last && s[0] <= last[1] + TOLERANCE) { last[1] = Math.max(last[1], s[1]); } else { merged.push([s[0], s[1]]); }
+            });
+            var covered = merged.some(function (m) { return m[0] <= from + TOLERANCE && m[1] >= to - TOLERANCE; });
+            if (!covered) {
+                problems.push('connector #' + (n + 1) + ': the vertical line must go from y=' + round(from) + ' to y=' + round(to) + ' but it is ' + (merged.length === 0 ? 'missing' : 'broken: ' + merged.map(function (m) { return round(m[0]) + '–' + round(m[1]); }).join(', ')));
+            }
+
+            // All the pieces are on the same vertical, and the line starts right at it.
+            var xs = segs.map(function (s) { return s[2]; });
+            if (xs.length > 0 && Math.max.apply(null, xs) - Math.min.apply(null, xs) > TOLERANCE) {
+                problems.push('connector #' + (n + 1) + ': its pieces are not on the same vertical (x from ' + round(Math.min.apply(null, xs)) + ' to ' + round(Math.max.apply(null, xs)) + ')');
+            }
+            if (xs.length > 0 && Math.abs(rect(group.links[0].parentElement).left - xs[0]) > TOLERANCE) {
+                problems.push('connector #' + (n + 1) + ': the horizontal line does not start at the vertical line');
+            }
+        });
+
+        return {id: 'connectors', title: 'Each person is joined to their ancestors by an unbroken vertical line', problems: problems};
+    }
+
+    // The generations on the left are vertically centred with the parents, and the children with their couple.
+    function checkCentering(doc) {
+        var problems  = [];
+        var tolerance = Math.max(4, Number(expectations(doc).tolerance || 0));
+        var left      = doc.querySelector('[data-fb="left"]');
+        var link      = doc.querySelector('[data-fb="chart"] > .wt-chart-horizontal-spacer [data-fb-link]');
+        var root      = link ? doc.querySelector('[data-fb-root="' + link.getAttribute('data-fb-target') + '"]') : null;
+
+        if (left && root) {
+            // Only the couple of this block, not the blocks of ancestors that are inside it.
+            var boxes   = ['husband', 'marriage', 'divorce', 'wife'].reduce(function (list, role) {
+                return list.concat(all(root, '[data-fb-role="' + role + '"]').filter(function (w) { return w.closest('[data-fb="parents"]') === root; }).reduce(function (l, w) { return l.concat(boxesOf(w)); }, []));
+            }, []).map(rect);
+            var parents = unionOf(boxes);
+            var centre  = (rect(left).top + rect(left).bottom) / 2;
+            if (parents && Math.abs(centre - middle(parents)) > tolerance) {
+                problems.push('the people on the left are centred at y=' + round(centre) + ' and their parents at y=' + round(middle(parents)));
+            }
+        }
+
+        var couples  = all(doc, '[data-fb="couple"]');
+        var children = all(doc, '[data-fb="children"]');
+        children.forEach(function (cell, n) {
+            var boxes = boxesOf(cell).map(rect);
+            if (boxes.length === 0 || !couples[n]) { return; }
+            var centre = middle(unionOf(boxes));
+            var couple = middle(rect(couples[n]));
+            if (Math.abs(centre - couple) > tolerance) {
+                problems.push('the children of the couple #' + (n + 1) + ' are centred at y=' + round(centre) + ' but their couple at y=' + round(couple));
+            }
+        });
+
+        return {id: 'centering', title: 'The generations on the left are centred with the parents, and the children with their couple', problems: problems};
+    }
+
+    // Every family has its own couple and its own children, in order.
+    function checkStructure(doc) {
+        var problems = [];
+        var expected = expectations(doc);
+        var couples  = all(doc, '[data-fb="couple"]');
+        var cells    = all(doc, '[data-fb="children"]');
+
+        if (typeof expected.couples === 'number' && couples.length !== expected.couples) {
+            problems.push('expected ' + expected.couples + ' couple(s) and found ' + couples.length);
+        }
+        if (Array.isArray(expected.children)) {
+            if (cells.length !== expected.children.length) {
+                problems.push('expected ' + expected.children.length + ' group(s) of children and found ' + cells.length);
+            }
+            expected.children.forEach(function (count, n) {
+                var found = cells[n] ? boxesOf(cells[n]).length : 0;
+                if (found !== count) { problems.push('the group of children #' + (n + 1) + ' should have ' + count + ' box(es) and has ' + found); }
+            });
+        }
+        if (typeof expected.roots === 'number') {
+            var roots = all(doc, '[data-fb="parents"]').length;
+            if (roots !== expected.roots) { problems.push('expected ' + expected.roots + ' block(s) of ancestors and found ' + roots); }
+        }
+        couples.forEach(function (couple, n) {
+            if (n > 0 && rect(couple).top < rect(couples[n - 1]).bottom - TOLERANCE) {
+                problems.push('the couple #' + (n + 1) + ' is not below the couple #' + n);
+            }
+            var position = couple.getAttribute('data-fb-position');
+            var want     = couples.length === 1 ? 'only' : (n === 0 ? 'first' : (n === couples.length - 1 ? 'last' : 'middle'));
+            if (position !== want) { problems.push('the couple #' + (n + 1) + ' is "' + position + '" and should be "' + want + '"'); }
+        });
+
+        return {id: 'structure', title: 'Every family has its couple, its children and its ancestors, in order', problems: problems};
+    }
+
+    // No box is drawn over another one.
+    function checkOverlaps(doc) {
+        var problems = [];
+        var boxes    = all(doc, '[data-fb-box]').map(function (box) { return {name: box.getAttribute('data-fb-name') || '(empty)', rect: rect(box)}; });
+
+        for (var i = 0; i < boxes.length; i++) {
+            for (var j = i + 1; j < boxes.length; j++) {
+                var a = boxes[i].rect, b = boxes[j].rect;
+                var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                if (w > 2 && h > 2) { problems.push('"' + boxes[i].name + '" overlaps "' + boxes[j].name + '"'); }
+            }
+        }
+
+        return {id: 'overlaps', title: 'No box overlaps another one', problems: problems};
+    }
+
+    var CHECKS = [checkStructure, checkTogether, checkJunctions, checkConnectors, checkCentering, checkOverlaps];
+
+    function runChecks(doc, checks) {
+        if (doc.querySelector('[data-fb="chart"]') === null) { return [{id: 'chart', title: LABELS.no_chart, problems: [LABELS.no_chart]}]; }
+
+        return checks.map(function (check) {
+            try { return check(doc); } catch (error) { return {id: check.name, title: check.name, problems: ['exception: ' + error.message]}; }
+        });
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Tests of the tests: deliberately broken drawings that the checks must reject.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    function box(top, left, name) { return '<div data-fb-box="1" data-fb-name="' + name + '" style="position:absolute;left:' + left + 'px;top:' + top + 'px;width:100px;height:40px"></div>'; }
+
+    var META = {
+        'meta-junction': {
+            check: checkJunctions,
+            html: '<div data-fb="parents" data-fb-root="r1" style="position:absolute;left:300px;top:0;width:200px;height:200px">'
+                + '<div data-fb-role="husband">' + box(20, 0, 'H') + '</div><div data-fb-role="wife">' + box(70, 0, 'W') + '</div></div>'
+                + '<div style="position:absolute;left:280px;top:0;width:20px;height:200px"><div data-fb-link="1" data-fb-target="r1" style="position:absolute;left:0;top:0;width:20px;height:190px;border-bottom:1px solid #000"></div></div>'
+        },
+        'meta-gap': {
+            check: checkTogether,
+            html: '<div data-fb="couple"><div data-fb-role="individual">' + box(10, 10, 'A') + '</div><div data-fb-role="spouse">' + box(160, 10, 'B') + '</div></div>'
+        },
+        'meta-coverage': {
+            check: checkConnectors,
+            html: '<div data-fb-group="g" data-fb-stub="1" style="position:absolute;left:0;top:0;width:100px;height:40px"></div>'
+                + '<div data-fb-group="g" data-fb-v="1" style="position:absolute;left:110px;top:20px;width:10px;height:40px"></div>'
+                + '<div style="position:absolute;left:110px;top:150px;width:10px;height:10px"><div data-fb-link="1" data-fb-group="g" style="width:10px;height:10px;border-bottom:1px solid #000"></div></div>'
+        }
+    };
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The page.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    function nextFrames() { return new Promise(function (resolve) { requestAnimationFrame(function () { requestAnimationFrame(resolve); }); }); }
+
+    function loadFrame(source) {
+        return new Promise(function (resolve, reject) {
+            var frame = document.createElement('iframe');
+            frame.className = 'fb-frame';
+            frame.setAttribute('aria-hidden', 'true');
+            frame.setAttribute('tabindex', '-1');
+            frame.addEventListener('load', function () {
+                var ready = frame.contentDocument && frame.contentDocument.fonts ? frame.contentDocument.fonts.ready : Promise.resolve();
+                Promise.resolve(ready).then(nextFrames).then(function () { resolve(frame); });
+            });
+            frame.addEventListener('error', function () { reject(new Error(LABELS.load_error)); });
+            if (source.url) { frame.src = source.url; } else { frame.srcdoc = source.html; }
+            document.body.appendChild(frame);
+        });
+    }
+
+    function runCase(id) {
+        var meta = META[id];
+
+        if (meta) {
+            return loadFrame({html: '<!DOCTYPE html><html><body style="margin:0">' + meta.html + '</body></html>'}).then(function (frame) {
+                var result = meta.check(frame.contentDocument);
+                frame.remove();
+                // The broken drawing must be reported: the test passes when the check finds problems.
+                return [{id: id, title: result.title, problems: result.problems.length > 0 ? [] : ['the broken drawing was not detected']}];
+            });
+        }
+
+        return loadFrame({url: FIXTURE_URL.replace('__CASE__', encodeURIComponent(id))}).then(function (frame) {
+            var results = runChecks(frame.contentDocument, CHECKS);
+            frame.remove();
+            return results;
+        });
+    }
+
+    function badge(row, kind, text) {
+        var span = row.querySelector('.fb-status span');
+        var cls  = {ok: 'success', fail: 'danger', run: 'info', none: 'secondary'}[kind];
+        span.className = 'badge badge-' + cls + ' bg-' + cls;
+        span.textContent = text;
+    }
+
+    function show(row, results, total) {
+        var list = row.querySelector('.fb-details');
+        var bad  = results.filter(function (r) { return r.problems.length > 0; });
+        list.innerHTML = '';
+
+        results.forEach(function (r) {
+            var item = document.createElement('li');
+            item.className = r.problems.length > 0 ? 'fb-fail' : 'fb-ok';
+            item.textContent = (r.problems.length > 0 ? '✗ ' : '✓ ') + r.title;
+            if (r.problems.length > 0) {
+                var inner = document.createElement('ul');
+                r.problems.slice(0, 6).forEach(function (p) { var li = document.createElement('li'); li.textContent = p; inner.appendChild(li); });
+                if (r.problems.length > 6) { var more = document.createElement('li'); more.textContent = '… (+' + (r.problems.length - 6) + ')'; inner.appendChild(more); }
+                item.appendChild(inner);
+            }
+            list.appendChild(item);
+        });
+        list.hidden = bad.length === 0;
+        row.setAttribute('data-result', bad.length === 0 ? 'pass' : 'fail');
+        badge(row, bad.length === 0 ? 'ok' : 'fail', bad.length === 0 ? LABELS.passed : LABELS.failed);
+        return bad.length === 0;
+    }
+
+    function summarise() {
+        var rows   = all(document, '#fb-table tbody tr');
+        var passed = rows.filter(function (r) { return r.getAttribute('data-result') === 'pass'; }).length;
+        var failed = rows.filter(function (r) { return r.getAttribute('data-result') === 'fail'; }).length;
+        var none   = rows.length - passed - failed;
+        var out    = document.getElementById('fb-summary');
+        out.textContent = LABELS.summary.replace('%1$s', passed).replace('%2$s', failed).replace('%3$s', none) + (none === 0 ? ' — ' + (failed === 0 ? LABELS.all_passed : LABELS.some_failed) : '');
+        out.className = (failed > 0 ? 'text-danger' : (none === 0 ? 'text-success' : '')) + ' ml-3 ms-3 font-weight-bold fw-bold';
+    }
+
+    function setBusy(busy) {
+        running = busy;
+        document.getElementById('fb-running').style.display = busy ? 'block' : 'none';
+        all(document, '.fb-run, #fb-run-all').forEach(function (button) { button.disabled = busy; });
+    }
+
+    function runRow(row) {
+        badge(row, 'run', LABELS.running);
+        return runCase(row.getAttribute('data-case')).then(function (results) {
+            return show(row, results);
+        }).catch(function (error) {
+            row.setAttribute('data-result', 'fail');
+            var list = row.querySelector('.fb-details');
+            list.hidden = false;
+            list.innerHTML = '';
+            var item = document.createElement('li');
+            item.className = 'fb-fail';
+            item.textContent = LABELS.error + ': ' + error.message;
+            list.appendChild(item);
+            badge(row, 'fail', LABELS.error);
+            return false;
+        });
+    }
+
+    document.getElementById('fb-run-all').addEventListener('click', function () {
+        if (running) { return; }
+        setBusy(true);
+        all(document, '#fb-table tbody tr').reduce(function (chain, row) {
+            return chain.then(function () { return runRow(row); });
+        }, Promise.resolve()).then(function () { setBusy(false); summarise(); });
+    });
+
+    all(document, '.fb-run').forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (running) { return; }
+            setBusy(true);
+            runRow(button.closest('tr')).then(function () { setBusy(false); summarise(); });
+        });
+    });
+
+    summarise();
+})();
+</script>

@@ -25,8 +25,18 @@ This module adds a chart of an individual’s ancestors and descendants, as a fa
 * You can show marriages or not.
 * You can show divorces  or not.
 * You can show extra images or not. These are shown to the right and correspond to the first image of each one of the following facts: Birth, Death, Burial.
+* When a person has more than one marriage, the children of each marriage are shown next to their own couple.
+* The two people of every couple (also the couples of the ancestors) are always drawn together, with the marriage and divorce data between them. 
+* The vertical lines are extended to reach the ancestors, wherever they are. 
+* The generations on the left are centered with the parents.
 
 If the individual, marriage, or divorce has images, the report displays the first one inside its corresponding rectangle on the left side.
+
+While the chart is being built, and while it is being printed or downloaded, an animated family tree is shown.
+
+Self-tests
+----------
+In the administration page of the modules, click the configuration icon of this module to open the self-tests of the chart layout. They draw the chart with the real templates of the module for 22 edge cases (several marriages, couples without marriage data, an unknown spouse, many children, four generations of ancestors, boxes of different heights, ...) and measure the result in your browser: couples together, lines that meet their brackets, unbroken vertical lines, centering and overlaps. You can run all the tests, or any one of them, and open a preview of the drawing of each case. They do not use or change the data of any family tree. Only administrators can open that page.
 
 Installation & upgrading
 ------------------------

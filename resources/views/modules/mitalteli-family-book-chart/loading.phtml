@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * An animated family tree that is shown while a long operation (building the chart, the printing or the download) is running.
+ * Pure CSS, no images and no scripts. It is hidden when printing and the animation stops for people who ask for reduced motion.
+ *
+ * @var string $text    The message under the animation
+ * @var bool   $overlay True: covers the page, False: inline
+ */
+
+$overlay = $overlay ?? false;
+
+?>
+<style type="text/css">
+    .mitalteli-fb-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; }
+    .mitalteli-fb-loading-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(255, 255, 255, .78); }
+    .mitalteli-fb-loading-svg { width: 150px; height: 100px; max-width: 60vw; }
+    .mitalteli-fb-loading-text { margin-top: .75rem; font-weight: bold; }
+    .mitalteli-fb-loading-sub { font-size: .85em; opacity: .75; }
+    .mitalteli-fb-loading-male { fill: #8fb7e3; }
+    .mitalteli-fb-loading-female { fill: #e5a6cf; }
+    .mitalteli-fb-loading-link { fill: none; stroke: #7a8594; stroke-width: 2; stroke-dasharray: 5 5; animation: mitalteli-fb-loading-flow 1s linear infinite; }
+    .mitalteli-fb-loading-node { transform-box: fill-box; transform-origin: center; animation: mitalteli-fb-loading-pulse 1.8s ease-in-out infinite; }
+    .mitalteli-fb-loading-node:nth-of-type(2) { animation-delay: .3s; }
+    .mitalteli-fb-loading-node:nth-of-type(3) { animation-delay: .6s; }
+    .mitalteli-fb-loading-node:nth-of-type(4) { animation-delay: .9s; }
+    .mitalteli-fb-loading-node:nth-of-type(5) { animation-delay: 1.2s; }
+    @keyframes mitalteli-fb-loading-pulse { 0%, 100% { opacity: .3; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.06); } }
+    @keyframes mitalteli-fb-loading-flow { to { stroke-dashoffset: -20; } }
+    @media (prefers-reduced-motion: reduce) {
+        .mitalteli-fb-loading-link, .mitalteli-fb-loading-node { animation: none; }
+    }
+    @media print { .mitalteli-fb-loading, .mitalteli-fb-loading-overlay { display: none !important; } }
+</style>
+<div class="mitalteli-fb-loading<?= $overlay ? ' mitalteli-fb-loading-overlay' : '' ?>" role="status" aria-live="polite">
+    <svg class="mitalteli-fb-loading-svg" viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+        <path class="mitalteli-fb-loading-link" d="M45 24 H105 M75 24 V48 M75 48 H35 V70 M75 48 H115 V70"/>
+        <rect class="mitalteli-fb-loading-node mitalteli-fb-loading-male"   x="15"  y="12" width="36" height="24" rx="4"/>
+        <rect class="mitalteli-fb-loading-node mitalteli-fb-loading-female" x="99"  y="12" width="36" height="24" rx="4"/>
+        <rect class="mitalteli-fb-loading-node mitalteli-fb-loading-male"   x="17"  y="70" width="36" height="24" rx="4"/>
+        <rect class="mitalteli-fb-loading-node mitalteli-fb-loading-female" x="97"  y="70" width="36" height="24" rx="4"/>
+    </svg>
+    <div class="mitalteli-fb-loading-text"><?= e($text) ?></div>
+    <div class="mitalteli-fb-loading-sub"><?= I18N::translate('This can take a while with many generations.') ?></div>
+</div>

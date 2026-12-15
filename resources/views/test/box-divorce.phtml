@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Stand-in for chart-box-divorce.phtml used by the self-tests: a box only when the family has a divorce.
+ *
+ * @var \Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\SelfTestFamily|null $family
+ */
+
+if ($family === null || !$family->hasDivorce()) {
+    return;
+}
+
+?>
+<div class="wt-chart-box" data-fb-box="1" data-fb-name="Divorce">Divorce</div>

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Illuminate\Support\Collection;
@@ -20,9 +19,24 @@ use Illuminate\Support\Collection;
  * @var Object     $module
  */
 
-$children = $individual->spouseFamilies()->map(static function (Family $family): Collection {
+// The data-fb-* attributes do nothing visually: they are the hooks used by the self-tests of the module settings page.
+
+// The families (marriages / partnerships) of the individual, in order, and all their children, in the same order.
+// Still needed for the descendant charts rendered at the bottom. (No type hint on purpose: the self-tests use stand-in objects.)
+$families = $individual->spouseFamilies()->values();
+$children = $families->map(static function ($family) {
     return $family->children();
 })->flatten();
+
+// With spouses shown, each family is a couple block (individual, marriage data, spouse always together) with its own children next to it,
+// and the individual is repeated once per couple. Without spouses, or without families, the individual is drawn once, alone.
+$show_couples = $spouses && $families->isNotEmpty();
+
+$link_group = 'fbg' . mt_rand(100000, 999999);
+$parents_id = 'fbr' . mt_rand(100000, 999999);
+
+$parents_args = ['generations' => $book_size - 1, 'family' => $individual->childFamilies()->first(), 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug, 'root_id' => $parents_id];
+$box_args     = ['places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug];
 
 ?>
 
@@ -32,33 +46,66 @@ $children = $individual->spouseFamilies()->map(static function (Family $family):
     <?php else : ?>
     .wt-chart-family-book .wt-chart-box {width:25rem; height:auto; min-height:50px; padding:4px; margin:2px;}
     <?php endif; ?>
+
+    /* One row per family: the children of that family on the left, its couple on the right. The row grows with the parents column. */
+    .mitalteli-fb-families { display: grid; grid-template-columns: auto auto; align-content: stretch; }
+    .mitalteli-fb-children { display: flex; justify-content: flex-end; align-items: center; }
+    /* A couple: [content | 1rem connector] x [top 1fr | marriage data | bottom 1fr]. The two 1fr rows always have the same height, so the marriage
+       data is exactly in the middle of the couple, the individual is flush against it from above and the spouse from below, and the couple stays
+       centred in its row (the spare height goes to the two 1fr rows, never between the people of the couple). */
+    .mitalteli-fb-couple { display: grid; grid-template-columns: auto 1rem; grid-template-rows: 1fr auto 1fr; }
+    .mitalteli-fb-couple-top { grid-column: 1 / span 2; grid-row: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+    .mitalteli-fb-couple-fill { flex: 1 1 0; min-height: .75rem; display: flex; justify-content: flex-end; }
+    .mitalteli-fb-couple-fill > .wt-chart-horizontal-spacer { flex: 0 0 1rem; }
+    .mitalteli-fb-couple-row { display: flex; }
+    .mitalteli-fb-couple-row > .mitalteli-fb-couple-box { flex: 1 1 auto; }
+    .mitalteli-fb-couple-row > .wt-chart-horizontal-spacer { flex: 0 0 1rem; }
+    .mitalteli-fb-couple-marriage { grid-column: 1; grid-row: 2; }
+    .mitalteli-fb-couple-link-marriage { grid-column: 2; grid-row: 2; }
+    .mitalteli-fb-couple-spouse { grid-column: 1; grid-row: 3; align-self: start; padding-bottom: .75rem; }
+    .mitalteli-fb-couple-link-spouse { grid-column: 2; grid-row: 3; }
+    /* Vertical connector pieces (the same line webtrees draws between children). */
+    .mitalteli-fb-vseg { border-inline-end: var(--chart-line); }
+    .mitalteli-fb-vhalf { display: flex; flex-direction: column; }
+    .mitalteli-fb-vhalf-top { flex: 1 1 0; border-inline-end: var(--chart-line); }
 </style>
 
 <h3><?= I18N::translate('Family of %s', $individual->fullName()) ?></h3>
 
-<div class="d-flex wt-chart-family-book"><!-- aa -->
-    <?= view($module_name . '::modules/mitalteli-family-book-chart/children', ['children' => $children, 'generations' => $book_size - 1, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-    <div class="align-self-center">
-        <?= view($module_name . '::chart-box', ['individual' => $individual, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-        <?php if ($spouses) : ?>
-            <?php foreach ($individual->spouseFamilies() as $family) : ?>
-
-                <?php if ($spouses and $marriages) : ?>
-                    <?= view($module_name . '::chart-box-marriage', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+<?php if ($show_couples) : ?>
+<div class="d-flex wt-chart-family-book" data-fb="chart"><!-- aa -->
+    <div class="mitalteli-fb-families" data-fb="left">
+        <?php foreach ($families as $n => $family) : ?>
+            <?php
+            $family_children = $family->children()->values();
+            $count           = $families->count();
+            $position        = $count === 1 ? 'only' : ($n === 0 ? 'first' : ($n + 1 === $count ? 'last' : 'middle'));
+            ?>
+            <div class="mitalteli-fb-children" data-fb="children">
+                <?php if ($family_children->isNotEmpty()) : ?>
+                    <?= view($module_name . '::modules/mitalteli-family-book-chart/children', ['children' => $family_children, 'generations' => $book_size - 1] + $box_args) ?>
                 <?php endif ?>
-                <?php if ($spouses and $divorces) : ?>
-                    <?= view($module_name . '::chart-box-divorce', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-                <?php endif ?>
-
-                <?= view($module_name . '::chart-box', ['individual' => $family->spouse($individual), 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-            <?php endforeach ?>
-        <?php endif ?>
+            </div>
+            <?= view($module_name . '::modules/mitalteli-family-book-chart/couple', ['individual' => $individual, 'family' => $family, 'position' => $position, 'group' => $link_group, 'marriages' => $marriages, 'divorces' => $divorces] + $box_args) ?>
+        <?php endforeach ?>
     </div>
     <div class="wt-chart-horizontal-spacer">
-        <div class="wt-chart-horizontal-line"></div>
+        <div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-group="<?= e($link_group) ?>" data-fb-target="<?= e($parents_id) ?>"></div>
     </div>
-    <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', ['generations' => $book_size - 1, 'family' => $individual->childFamilies()->first(), 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+    <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', $parents_args) ?>
 </div><!-- aa -->
+<?php else : ?>
+<div class="d-flex wt-chart-family-book" data-fb="chart"><!-- aa -->
+    <?= view($module_name . '::modules/mitalteli-family-book-chart/children', ['children' => $children, 'generations' => $book_size - 1] + $box_args) ?>
+    <div class="align-self-center" data-fb="left" data-fb-role="individual">
+        <?= view($module_name . '::chart-box', ['individual' => $individual] + $box_args) ?>
+    </div>
+    <div class="wt-chart-horizontal-spacer">
+        <div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-target="<?= e($parents_id) ?>"></div>
+    </div>
+    <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', $parents_args) ?>
+</div><!-- aa -->
+<?php endif ?>
 
 <?php if ($generations > 1) : ?><!-- bb -->
     <?php foreach ($children as $child) : ?>

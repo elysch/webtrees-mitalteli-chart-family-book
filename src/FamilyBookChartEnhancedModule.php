@@ -24,6 +24,8 @@ use Fisharebest\Webtrees\Validator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Fisharebest\Webtrees\Module\ModuleConfigInterface;
+use Fisharebest\Webtrees\Module\ModuleConfigTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\View;
@@ -41,14 +43,15 @@ use finfo;
 /**
  * Class EnhancedFamilyBookChartModule
  */
-class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChartInterface, RequestHandlerInterface, ModuleCustomInterface 
+class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChartInterface, RequestHandlerInterface, ModuleCustomInterface, ModuleConfigInterface
 {
     use ModuleCustomTrait;
+    use ModuleConfigTrait;
     use ModuleChartTrait;
     public ModuleService $module_service;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '2.0.7';
+    public const CUSTOM_VERSION = '2.0.8';
     public const GITHUB_REPO = 'webtrees-mitalteli-chart-family-book';
     public const AUTHOR_WEBSITE = 'https://github.com/elysch/webtrees-mitalteli-chart-family-book/';
     public const CUSTOM_SUPPORT_URL = self::AUTHOR_WEBSITE . 'issues';
@@ -792,6 +795,142 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
                                       " | " . basename(dirname(debug_backtrace()[0]['file'])) . "/" . basename(debug_backtrace()[0]['file']) . 
                                       ":" . debug_backtrace()[0]['line'] ) . ");</script>";
         }
+    }
+
+    /**
+     * The settings page of the module: the self-tests of the chart layout (administrators only: the name of the action contains "Admin").
+     *
+     * @param ServerRequestInterface $request
+     *
+     * @return ResponseInterface
+     */
+    public function getAdminAction(ServerRequestInterface $request): ResponseInterface
+    {
+        require_once __DIR__ . '/FamilyBookChartEnhancedModuleSelfTests.php';
+
+        $this->layout = 'layouts/administration';
+
+        return $this->viewResponse($this->name() . '::admin/tests', [
+            'title'               => I18N::translate('Self-tests of the chart layout'),
+            'cases'               => SelfTestCases::list(),
+            'fixture_url'         => $this->selfTestFixtureUrl('__CASE__'),
+            'module_name'         => $this->name(),
+            'module_version'      => self::CUSTOM_VERSION,
+        ]);
+    }
+
+    /**
+     * One test case drawn by the real templates of the chart, as a page of its own that the settings page loads in a frame and measures.
+     * Only the ids of the catalogue are accepted.
+     *
+     * @param ServerRequestInterface $request
+     *
+     * @return ResponseInterface
+     */
+    public function getAdminFixtureAction(ServerRequestInterface $request): ResponseInterface
+    {
+        require_once __DIR__ . '/FamilyBookChartEnhancedModuleSelfTests.php';
+
+        $id = $request->getQueryParams()['case'] ?? '';
+
+        if (!is_string($id) || !SelfTestCases::exists($id)) {
+            throw self::httpException('HttpNotFoundException');
+        }
+
+        $case = SelfTestCases::build($id);
+        $name = $this->name();
+
+        // The chart is drawn with the real templates, but with simple boxes of a known height instead of the real person boxes.
+        View::registerCustomView($name . '::chart-box', $name . '::test/box');
+        View::registerCustomView($name . '::chart-box-marriage', $name . '::test/box-marriage');
+        View::registerCustomView($name . '::chart-box-divorce', $name . '::test/box-divorce');
+
+        $chart = View::make($name . '::modules/mitalteli-family-book-chart/chart', [
+            'individual'    => $case['individual'],
+            'generations'   => 1,
+            'book_size'     => $case['options']['book_size'],
+            'spouses'       => $case['options']['spouses'],
+            'marriages'     => $case['options']['marriages'],
+            'divorces'      => $case['options']['divorces'],
+            'places_format' => self::DEFAULT_PLACES_FORMAT,
+            'extra_images'  => false,
+            'module_name'   => $name,
+            'module'        => $this,
+            'debug'         => self::DEBUG_OPTION_NO_DEBUG,
+        ]);
+
+        $stylesheets = '';
+
+        foreach ($this->selfTestStylesheets() as $stylesheet) {
+            $stylesheets .= '<link rel="stylesheet" href="' . htmlspecialchars($stylesheet, ENT_QUOTES) . '">' . "\n";
+        }
+
+        $expect = htmlspecialchars((string) json_encode($case['expect']), ENT_QUOTES);
+
+        $html = '<!DOCTYPE html><html lang="' . htmlspecialchars($this->selfTestLanguageTag(), ENT_QUOTES) . '" dir="' . htmlspecialchars($this->selfTestTextDirection(), ENT_QUOTES) . '"><head>'
+            . '<meta charset="UTF-8"><title>' . htmlspecialchars($id, ENT_QUOTES) . '</title>' . $stylesheets
+            . '<style>body { margin: 0; padding: 8px; background: #fff; } .wt-chart { overflow: visible !important; }</style>'
+            . '</head><body><div id="fb-fixture" class="wt-page-content wt-chart wt-chart-family-book" data-expect="' . $expect . '">' . $chart . '</div></body></html>';
+
+        return response($html);
+    }
+
+    /**
+     * The URL of a test case page, built from the link of the settings page so it is right in every version of webtrees.
+     *
+     * @param string $case
+     *
+     * @return string
+     */
+    private function selfTestFixtureUrl(string $case): string
+    {
+        $url = (string) preg_replace('/Admin(?=$|[?&#])/', 'AdminFixture', $this->getConfigLink(), 1);
+
+        return $url . (strpos($url, '?') === false ? '?' : '&') . 'case=' . rawurlencode($case);
+    }
+
+    /**
+     * The text direction ("ltr" or "rtl"). Webtrees 2.3 replaced I18N::locale()->direction() with I18N::textDirection().
+     *
+     * @return string
+     */
+    private function selfTestTextDirection(): string
+    {
+        if (method_exists(I18N::class, 'textDirection')) {
+            $direction = I18N::textDirection();
+
+            return is_object($direction) ? (string) $direction->value : (string) $direction;
+        }
+
+        return I18N::locale()->direction();
+    }
+
+    /**
+     * The language tag, e.g. "es-MX".
+     *
+     * @return string
+     */
+    private function selfTestLanguageTag(): string
+    {
+        if (method_exists(I18N::class, 'languageTag')) {
+            return I18N::languageTag();
+        }
+
+        return I18N::locale()->languageTag();
+    }
+
+    /**
+     * The base style sheets of webtrees (Bootstrap and the chart styles), so the test pages are drawn like the chart.
+     * The administration theme does not have the chart styles.
+     *
+     * @return array<int,string>
+     */
+    private function selfTestStylesheets(): array
+    {
+        return [
+            \asset('css/vendor.min.css'),
+            \asset('css/webtrees.min.css'),
+        ];
     }
 
     /**

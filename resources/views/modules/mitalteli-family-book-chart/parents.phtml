@@ -14,85 +14,99 @@ use Fisharebest\Webtrees\Family;
  * @var bool        $extra_images
  * @var String      $module_name
  * @var Object      $module
+ * @var string|null $root_id  Optional id used by the self-tests to match the line that enters this block.
  */
 
+// The couple (husband, marriage data, wife) is always drawn as one contiguous block.
+// The ancestors of the husband are placed above that block and the ancestors of the wife below it, and the
+// vertical lines are extended so that each of them is still connected to the right person, whatever their height.
+// The data-fb-* attributes do nothing visually: they are the hooks used by the self-tests of the module settings page.
+$new_id = static function (string $prefix): string {
+    return $prefix . mt_rand(100000, 999999);
+};
+
+$box_args = [
+    'places_format' => $places_format,
+    'extra_images'  => $extra_images,
+    'module_name'   => $module_name,
+    'module'        => $module,
+    'debug'         => $debug,
+];
+
+$husband = $family ? $family->husband() : null;
+$wife    = $family ? $family->wife() : null;
+
+$show_marriage = $spouses && $marriages && $family !== null && $family->facts(['MARR']) !== null && !$family->facts(['MARR'])->isEmpty();
+$show_divorce  = $spouses && $divorces && $family !== null && $family->facts(['DIV']) !== null && !$family->facts(['DIV'])->isEmpty();
+
+$root_id   = $root_id ?? $new_id('fbr');
+$husb_root = $new_id('fbr');
+$wife_root = $new_id('fbr');
+$husb_grp  = $new_id('fbg');
+$wife_grp  = $new_id('fbg');
+
 ?>
-<div class="d-flex">
-    <div class="align-self-center">
-        <div class="d-flex">
-            <div class="wt-chart-horizontal-spacer">
-                <div class="wt-chart-horizontal-first-parent"></div>
-            </div>
-
-            <div class="align-self-center">
-                <?= view($module_name . '::chart-box', ['individual' => $family ? $family->husband() : null, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-            </div>
-
-            <?php if ($generations > 1) : ?>
-                <div class="wt-chart-horizontal-spacer">
-                    <div class="wt-chart-horizontal-line"></div>
-                </div>
-
-                <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', ['family' => $family && $family->husband() ? $family->husband()->childFamilies()->first() : null, 'generations' => $generations - 1, 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-            <?php endif ?>
-        </div>
-
-        <?php if ($spouses and $marriages and $family !== null and $family->facts(['MARR']) !== null and !$family->facts(['MARR'])->isEmpty()) : ?>
-
-            <style type="text/css">
-                .wt-chart-vertical-parent-marriage{height:100%;border-left:thin solid gray;border-left:var(--chart-line)}
-                .wt-chart-horizontal-parent-marriage{height:50%;border-bottom: var(--chart-line)}
-            </style>
-    
-            <div class="d-flex">
-                <div class="wt-chart-horizontal-spacer">
-                    <div class="wt-chart-vertical-parent-marriage">
-                        <div class="wt-chart-horizontal-parent-marriage"></div>
-                    </div>
-                </div>
-                            <div class="align-self-center"><?= view($module_name . '::chart-box-marriage', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?></div>
-            </div>
-
-        <?php endif ?>
-
-        <?php if ($spouses and $divorces and $family !== null and $family->facts(['DIV']) !== null and !$family->facts(['DIV'])->isEmpty()) : ?>
-
-            <style type="text/css">
-                .wt-chart-vertical-parent-divorce{height:100%;border-left:thin solid gray;border-left:var(--chart-line)}
-                .wt-chart-horizontal-parent-divorce{height:50%;border-bottom: var(--chart-line)}
-            </style>
-    
-            <div class="d-flex">
-                <div class="wt-chart-horizontal-spacer">
-                    <div class="wt-chart-vertical-parent-divorce">
-                        <div class="wt-chart-horizontal-parent-divorce"></div>
-                    </div>
-                </div>
-                    <?php
-                    #$module::debugMessage(/*$pPrefix*/ "PPP1", /*$pMsgLog*/ '', /*$pMsgStd*/ '', /*$pSuffix*/ '', /*$pToLog*/ true, /*$pToStd*/ true, /*$pWithTime*/ true);
-                    ?>
-                            <div class="align-self-center"><?= view($module_name . '::chart-box-divorce', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?></div>
-            </div>
-
-        <?php endif ?>
-
-        <div class="d-flex">
-            <div class="wt-chart-horizontal-spacer">
-                <div class="wt-chart-horizontal-last-parent"></div>
-            </div>
-
-            <div class="align-self-center">
-                <?= view($module_name . '::chart-box', ['individual' => $family ? $family->wife() : null, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-            </div>
-
-            <?php if ($generations > 1) : ?>
-                <div class="wt-chart-horizontal-spacer">
-                    <div class="wt-chart-horizontal-line"></div>
-                </div>
-
-                <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', ['family' => $family && $family->wife() ? $family->wife()->childFamilies()->first() : null, 'generations' => $generations - 1, 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
-            <?php endif ?>
-        </div>
+<style type="text/css">
+    /* [bracket | boxes | connector | connector | ancestors]; rows: husband's ancestors, husband, marriage, divorce, wife, wife's ancestors.
+       The first and the last row get the same height (1fr), so the couple is always in the middle of its block. */
+    .mitalteli-fb-parents { display: grid; grid-template-columns: 1rem auto 1rem 1rem auto; grid-template-rows: 1fr auto auto auto auto 1fr; }
+    .mitalteli-fb-parents > .mitalteli-fb-box { align-self: center; }
+    /* The block of ancestors of a person must fill its row, so that its couple is centred in it (and the line meets its bracket). */
+    .mitalteli-fb-anc { display: flex; }
+    .wt-chart-vertical-parent-marriage, .wt-chart-vertical-parent-divorce { height: 100%; border-left: thin solid gray; border-left: var(--chart-line); }
+    .wt-chart-horizontal-parent-marriage, .wt-chart-horizontal-parent-divorce { height: 50%; border-bottom: var(--chart-line); }
+    /* Lower half / upper half of a vertical line, used to extend the connector up or down to the ancestors. */
+    .mitalteli-fb-vlow  { height: 50%; position: relative; top: 50%; border-inline-end: var(--chart-line); }
+    .mitalteli-fb-vhigh { height: 50%; border-inline-end: var(--chart-line); }
+</style>
+<div class="mitalteli-fb-parents" data-fb="parents" data-fb-root="<?= e($root_id) ?>">
+    <?php /* Husband */ ?>
+    <div class="wt-chart-horizontal-spacer" style="grid-column: 1; grid-row: 2;"><div class="wt-chart-horizontal-first-parent"></div></div>
+    <div class="mitalteli-fb-box" style="grid-column: 2; grid-row: 2;" data-fb-role="husband" data-fb-stub="1" data-fb-group="<?= e($husb_grp) ?>">
+        <?= view($module_name . '::chart-box', ['individual' => $husband] + $box_args) ?>
     </div>
-</div>
 
+    <?php /* Marriage */ ?>
+    <?php if ($show_marriage) : ?>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 1; grid-row: 3;">
+            <div class="wt-chart-vertical-parent-marriage"><div class="wt-chart-horizontal-parent-marriage"></div></div>
+        </div>
+        <div class="mitalteli-fb-box" style="grid-column: 2; grid-row: 3;" data-fb-role="marriage">
+            <?= view($module_name . '::chart-box-marriage', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+        </div>
+    <?php endif ?>
+
+    <?php /* Divorce */ ?>
+    <?php if ($show_divorce) : ?>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 1; grid-row: 4;">
+            <div class="wt-chart-vertical-parent-divorce"><div class="wt-chart-horizontal-parent-divorce"></div></div>
+        </div>
+        <div class="mitalteli-fb-box" style="grid-column: 2; grid-row: 4;" data-fb-role="divorce">
+            <?= view($module_name . '::chart-box-divorce', ['family' => $family, 'places_format' => $places_format, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug]) ?>
+        </div>
+    <?php endif ?>
+
+    <?php /* Wife */ ?>
+    <div class="wt-chart-horizontal-spacer" style="grid-column: 1; grid-row: 5;"><div class="wt-chart-horizontal-last-parent"></div></div>
+    <div class="mitalteli-fb-box" style="grid-column: 2; grid-row: 5;" data-fb-role="wife" data-fb-stub="1" data-fb-group="<?= e($wife_grp) ?>">
+        <?= view($module_name . '::chart-box', ['individual' => $wife] + $box_args) ?>
+    </div>
+
+    <?php if ($generations > 1) : ?>
+        <?php /* Husband's ancestors: above the couple. The line goes from the husband's box up to the middle of that block. */ ?>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 3; grid-row: 2;"><div class="wt-chart-horizontal-last-child" data-fb-v="1" data-fb-group="<?= e($husb_grp) ?>"></div></div>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 3; grid-row: 1;"><div class="mitalteli-fb-vlow" data-fb-v="1" data-fb-group="<?= e($husb_grp) ?>"></div></div>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 4; grid-row: 1;"><div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-group="<?= e($husb_grp) ?>" data-fb-target="<?= e($husb_root) ?>"></div></div>
+        <div class="mitalteli-fb-anc" style="grid-column: 5; grid-row: 1;">
+            <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', ['family' => $husband ? $husband->childFamilies()->first() : null, 'generations' => $generations - 1, 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'root_id' => $husb_root] + $box_args) ?>
+        </div>
+
+        <?php /* Wife's ancestors: below the couple. The line goes from the wife's box down to the middle of that block. */ ?>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 3; grid-row: 5;"><div class="wt-chart-horizontal-first-child" data-fb-v="1" data-fb-group="<?= e($wife_grp) ?>"></div></div>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 3; grid-row: 6;"><div class="mitalteli-fb-vhigh" data-fb-v="1" data-fb-group="<?= e($wife_grp) ?>"></div></div>
+        <div class="wt-chart-horizontal-spacer" style="grid-column: 4; grid-row: 6;"><div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-group="<?= e($wife_grp) ?>" data-fb-target="<?= e($wife_root) ?>"></div></div>
+        <div class="mitalteli-fb-anc" style="grid-column: 5; grid-row: 6;">
+            <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', ['family' => $wife ? $wife->childFamilies()->first() : null, 'generations' => $generations - 1, 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'root_id' => $wife_root] + $box_args) ?>
+        </div>
+    <?php endif ?>
+</div>
