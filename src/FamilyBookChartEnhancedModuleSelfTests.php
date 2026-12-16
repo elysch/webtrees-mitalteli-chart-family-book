@@ -233,6 +233,182 @@ final class SelfTestCases
         return new $class($items);
     }
 
+    /**
+     * Checks of the logic of the settings page (they do not need a browser). Id, title and description of each one.
+     *
+     * @return array<int,array{id:string,title:string,description:string}>
+     */
+    public static function settingsList(): array
+    {
+        $list = [];
+
+        foreach (self::settingsDefinitions() as $id => $definition) {
+            $list[] = ['id' => $id, 'title' => $definition['title'], 'description' => $definition['description']];
+        }
+
+        return $list;
+    }
+
+    public static function settingsExists(string $id): bool
+    {
+        return array_key_exists($id, self::settingsDefinitions());
+    }
+
+    /**
+     * Runs one check of the settings.
+     *
+     * @return array<int,string> The problems found (empty when the check passes)
+     */
+    public static function settingsCheck(string $id): array
+    {
+        $definitions = self::settingsDefinitions();
+
+        if (!array_key_exists($id, $definitions)) {
+            return ['unknown check'];
+        }
+
+        try {
+            return ($definitions[$id]['check'])();
+        } catch (\Throwable $exception) {
+            return ['exception: ' . $exception->getMessage()];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $expected
+     * @param array<string,mixed> $found
+     *
+     * @return array<int,string>
+     */
+    private static function differences(array $expected, array $found, string $context = ''): array
+    {
+        $problems = [];
+
+        foreach ($expected as $name => $value) {
+            if (!array_key_exists($name, $found) || $found[$name] !== $value) {
+                $problems[] = $context . $name . ': expected ' . var_export($value, true) . ' and found ' . var_export($found[$name] ?? null, true);
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return array<string,array{title:string,description:string,check:callable}>
+     */
+    private static function settingsDefinitions(): array
+    {
+        $module = EnhancedFamilyBookChartModule::class;
+
+        return [
+            'settings-defaults' => [
+                'title'       => I18N::translate('Settings: values when nothing has been saved'),
+                'description' => I18N::translate('The webtrees "Family book" is hidden, the debug level is hidden and the options of the chart have their usual values.'),
+                'check'       => static function () use ($module): array {
+                    return self::differences([
+                        'show_debug_level'      => false,
+                        'book_size'             => 3,
+                        'generations'           => 8,
+                        'places_format'         => 0,
+                        'spouses'               => true,
+                        'marriages'             => true,
+                        'divorces'              => true,
+                        'extra_images'          => true,
+                        'debug'                 => 0,
+                    ], $module::normalizeSettings([]));
+                },
+            ],
+            'settings-valid' => [
+                'title'       => I18N::translate('Settings: valid values are kept'),
+                'description' => I18N::translate('Every allowed value of every option is accepted, including the limits of the ranges.'),
+                'check'       => static function () use ($module): array {
+                    $problems = [];
+
+                    foreach ([2, 3, 4, 5] as $value) {
+                        $problems = array_merge($problems, self::differences(['book_size' => $value], $module::normalizeSettings(['book_size' => (string) $value])));
+                    }
+
+                    foreach ([2, 6, 10] as $value) {
+                        $problems = array_merge($problems, self::differences(['generations' => $value], $module::normalizeSettings(['generations' => (string) $value])));
+                    }
+
+                    foreach ([0, 5, 10, 20, 30] as $value) {
+                        $problems = array_merge($problems, self::differences(['places_format' => $value], $module::normalizeSettings(['places_format' => (string) $value])));
+                    }
+
+                    $problems = array_merge($problems, self::differences(['debug' => 1], $module::normalizeSettings(['debug' => '1'])));
+                    $problems = array_merge($problems, self::differences([
+                        'show_debug_level'      => true,
+                        'spouses'               => false,
+                        'marriages'             => false,
+                        'divorces'              => false,
+                        'extra_images'          => false,
+                    ], $module::normalizeSettings([
+                        'show_debug_level'      => '1',
+                        'spouses'               => '0',
+                        'marriages'             => '0',
+                        'divorces'              => '0',
+                        'extra_images'          => '0',
+                    ])));
+
+                    return $problems;
+                },
+            ],
+            'settings-invalid' => [
+                'title'       => I18N::translate('Settings: invalid values are replaced by their default'),
+                'description' => I18N::translate('Out of range, not a number, negative, decimal or empty values never reach the chart.'),
+                'check'       => static function () use ($module): array {
+                    $problems = [];
+
+                    foreach (['1', '6', '99', '-2', '3.5', 'abc', '', '３', '1e1', ' 3', '0x3'] as $value) {
+                        $problems = array_merge($problems, self::differences(['book_size' => 3], $module::normalizeSettings(['book_size' => $value]), 'book_size "' . $value . '": '));
+                    }
+
+                    foreach (['1', '11', '0', '-1', 'x', ''] as $value) {
+                        $problems = array_merge($problems, self::differences(['generations' => 8], $module::normalizeSettings(['generations' => $value]), 'generations "' . $value . '": '));
+                    }
+
+                    foreach (['1', '7', '40', '-5', 'x', ''] as $value) {
+                        $problems = array_merge($problems, self::differences(['places_format' => 0], $module::normalizeSettings(['places_format' => $value]), 'places_format "' . $value . '": '));
+                    }
+
+                    foreach (['2', '9', '-1', 'x', ''] as $value) {
+                        $problems = array_merge($problems, self::differences(['debug' => 0], $module::normalizeSettings(['debug' => $value]), 'debug "' . $value . '": '));
+                    }
+
+                    // Not a list of values: the setting is ignored.
+                    $problems = array_merge($problems, self::differences(['book_size' => 3], $module::normalizeSettings(['book_size' => ['4']])));
+
+                    return $problems;
+                },
+            ],
+            'settings-roundtrip' => [
+                'title'       => I18N::translate('Settings: what is saved is read back unchanged'),
+                'description' => I18N::translate('The values are stored as text: reading them again gives exactly the same settings.'),
+                'check'       => static function () use ($module): array {
+                    $original = $module::normalizeSettings([
+                        'show_debug_level'      => '1',
+                        'book_size'             => '5',
+                        'generations'           => '4',
+                        'places_format'         => '10',
+                        'spouses'               => '1',
+                        'marriages'             => '0',
+                        'divorces'              => '1',
+                        'extra_images'          => '0',
+                        'debug'                 => '1',
+                    ]);
+                    $stored   = [];
+
+                    foreach ($original as $name => $value) {
+                        $stored[$name] = is_bool($value) ? ($value ? '1' : '0') : (string) $value;
+                    }
+
+                    return self::differences($original, $module::normalizeSettings($stored));
+                },
+            ],
+        ];
+    }
+
     /** Number of blocks of ancestors that the chart draws for that many generations (the missing ones are drawn empty). */
     private static function roots(int $generations): int
     {

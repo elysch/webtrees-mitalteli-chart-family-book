@@ -33,7 +33,7 @@
     "landscape" => 'horizontal', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     "download" => 'descargar', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     "Enhanced family book" => 'Libro familiar mejorado', // FamilyBookChartEnhancedModule.php - function title()
-    "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Un gráfico de los antepasados y descendientes de un individuo, como un libro familiar (mejorado con matrimonios, imágenes y más).', // FamilyBookChartEnhancedModule.php - function description()
+    "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Un diagrama de los antepasados y descendientes de un individuo, como un libro familiar (mejorado con matrimonios, imágenes y más).', // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => 'Libro familiar mejorado de %s', // FamilyBookChartEnhancedModule.php - function chartTitle()
     "Full place name" => 'Lugar completo', // FamilyBookChartEnhancedModule.php
     "City only" => "Ciudad solamente",   // FamilyBookChartEnhancedModule.php
@@ -44,7 +44,7 @@
 
     // Self-tests of the chart layout and loading animation
     'This can take a while with many generations.' => 'Esto puede tardar si hay muchas generaciones.',
-    'Building the chart…' => 'Armando el gráfico…',
+    'Building the chart…' => 'Armando el diagrama…',
     'Preparing the report…' => 'Preparando el reporte…',
     'Run' => 'Ejecutar',
     'Running…' => 'Ejecutando…',
@@ -55,9 +55,9 @@
     'All the tests passed' => 'Todas las pruebas fueron correctas',
     'Some tests failed' => 'Algunas pruebas fallaron',
     '%1$s passed, %2$s failed, %3$s not run' => '%1$s correctas, %2$s fallidas, %3$s sin ejecutar',
-    'The test page did not draw the chart.' => 'La página de prueba no dibujó el gráfico.',
+    'The test page did not draw the chart.' => 'La página de prueba no dibujó el diagrama.',
     'The test page could not be loaded.' => 'No se pudo cargar la página de prueba.',
-    'These tests draw the chart with the real templates of the module for many edge cases (several marriages, no marriage data, tall ancestors, boxes of different heights…) and measure the result in your browser.' => 'Estas pruebas dibujan el gráfico con las plantillas reales del módulo para muchos casos borde (varios matrimonios, sin datos de matrimonio, ancestros muy altos, cajas de distinta altura…) y miden el resultado en su navegador.',
+    'These tests draw the chart with the real templates of the module for many edge cases (several marriages, no marriage data, tall ancestors, boxes of different heights…) and measure the result in your browser.' => 'Estas pruebas dibujan el diagrama con las plantillas reales del módulo para muchos casos borde (varios matrimonios, sin datos de matrimonio, ancestros muy altos, cajas de distinta altura…) y miden el resultado en su navegador.',
     'They do not use or change the data of any family tree.' => 'No usan ni modifican los datos de ningún árbol genealógico.',
     'Run all the tests' => 'Ejecutar todas las pruebas',
     'Running the tests…' => 'Ejecutando las pruebas…',
@@ -70,7 +70,7 @@
     'A deliberately broken drawing must be reported as failed by the couple check.' => 'Un dibujo roto a propósito debe ser reportado como fallido por la verificación de parejas.',
     'The tests detect a broken vertical line' => 'Las pruebas detectan una línea vertical cortada',
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Un dibujo roto a propósito debe ser reportado como fallido por la verificación de conectores.',
-    'Self-tests of the chart layout' => 'Pruebas automáticas del diseño del gráfico',
+    'Self-tests of the chart layout' => 'Pruebas automáticas del diseño del diagrama',
     'Person without partners' => 'Persona sin parejas',
     'The person is drawn alone and the line goes straight to the parents.' => 'La persona se dibuja sola y la línea va directo a los padres.',
     'Spouses hidden' => 'Cónyuges ocultos',
@@ -115,6 +115,33 @@
     'The book shows one generation: the parents are drawn but not their ancestors.' => 'El libro muestra una generación: se dibujan los padres pero no sus ancestros.',
     'Children with their own children' => 'Hijos con sus propios hijos',
     'Several generations of descendants on the left: no box overlaps another one.' => 'Varias generaciones de descendientes a la izquierda: ninguna caja se superpone con otra.',
+
+
+    // Settings page and extra self-tests
+    'Settings of the enhanced family book chart' => 'Configuración del diagrama «Libro familiar mejorado»',
+    'Back to the settings' => 'Volver a la configuración',
+    'The tests detect a line that goes past its junction' => 'Las pruebas detectan una línea que pasa de su unión',
+    'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Una línea vertical que continúa más allá de la línea que une debe ser reportada como fallida por la verificación de conectores.',
+    'In a menu with both entries, only the one of webtrees is hidden.' => 'En un menú con las dos entradas, solo se oculta la de webtrees.',
+    'Charts menu' => 'Menú de diagramas',
+    'To avoid having duplicate "Family book" entries in the webtrees <b>Charts</b> menu, you can hide the built-in one by unchecking it in the modules list.' => 'Para evitar que aparezcan entradas duplicadas de "Libro familiar" en el menú <b>Diagramas</b> de webtrees, puedes ocultar la opción integrada desmarcándola en la lista de módulos.',
+    'Only the entry in the menus is hidden, so the list shows this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.' => 'Solo se oculta la entrada en los menús, así que la lista muestra este reporte en lugar de los dos. Desmárquelo para que se muestren al mismo tiempo el reporte de webtrees y este.',
+    'Show the “Debug level” option in the chart form' => 'Mostrar la opción «Nivel de debug» en el formulario del reporte',
+    'It is hidden by default. When it is hidden the chart is always drawn with the default debug level below.' => 'Está oculta por omisión. Mientras esté oculta, el reporte siempre se dibuja con el nivel de debug por omisión de abajo.',
+    'Default values of the chart options' => 'Valores por omisión de las opciones del reporte',
+    'They are the values of the form when the chart is opened from a menu or a link. Each user can still change them in the form.' => 'Son los valores del formulario cuando el reporte se abre desde un menú o un enlace. Cada usuario puede cambiarlos en el formulario.',
+    'Self-tests' => 'Pruebas automáticas',
+    'The self-tests draw the chart for many edge cases and check the result. They do not use or change the data of any family tree.' => 'Las pruebas automáticas dibujan el reporte para muchos casos borde y revisan el resultado. No usan ni modifican los datos de ningún árbol genealógico.',
+    'Show the list of self-tests' => 'Ver la lista de pruebas unitarias',
+    'Settings: values when nothing has been saved' => 'Configuración: valores cuando no se ha guardado nada',
+    'The webtrees "Family book" is hidden, the debug level is hidden and the options of the chart have their usual values.' => 'El «Family book» de webtrees está oculto, el nivel de debug está oculto y las opciones del reporte tienen sus valores habituales.',
+    'Settings: valid values are kept' => 'Configuración: los valores válidos se conservan',
+    'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Todos los valores permitidos de cada opción se aceptan, incluidos los límites de los rangos.',
+    'Settings: invalid values are replaced by their default' => 'Configuración: los valores inválidos se reemplazan por su valor por omisión',
+    'Out of range, not a number, negative, decimal or empty values never reach the chart.' => 'Los valores fuera de rango, no numéricos, negativos, decimales o vacíos nunca llegan al reporte.',
+    'Settings: what is saved is read back unchanged' => 'Configuración: lo que se guarda se lee igual',
+    'The values are stored as text: reading them again gives exactly the same settings.' => 'Los valores se guardan como texto: al leerlos de nuevo se obtiene exactamente la misma configuración.',
+    'It only targets the entry of webtrees, never the entry of this module, which has the same class plus its own.' => 'Solo apunta a la entrada de webtrees, nunca a la de este módulo, que tiene la misma clase más una propia.',
 
     ];
 ?>

@@ -24,8 +24,11 @@ use Fisharebest\Webtrees\Validator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\Module\ModuleConfigInterface;
 use Fisharebest\Webtrees\Module\ModuleConfigTrait;
+use Fisharebest\Webtrees\Module\ModuleGlobalInterface;
+use Fisharebest\Webtrees\Module\ModuleGlobalTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\View;
@@ -43,15 +46,16 @@ use finfo;
 /**
  * Class EnhancedFamilyBookChartModule
  */
-class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChartInterface, RequestHandlerInterface, ModuleCustomInterface, ModuleConfigInterface
+class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChartInterface, RequestHandlerInterface, ModuleCustomInterface, ModuleConfigInterface, ModuleGlobalInterface
 {
     use ModuleCustomTrait;
     use ModuleConfigTrait;
+    use ModuleGlobalTrait;
     use ModuleChartTrait;
     public ModuleService $module_service;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '2.0.8';
+    public const CUSTOM_VERSION = '3.0.0';
     public const GITHUB_REPO = 'webtrees-mitalteli-chart-family-book';
     public const AUTHOR_WEBSITE = 'https://github.com/elysch/webtrees-mitalteli-chart-family-book/';
     public const CUSTOM_SUPPORT_URL = self::AUTHOR_WEBSITE . 'issues';
@@ -230,18 +234,22 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
 
 
     /**
-     * Raw content, to be added at the end of the <head> element.
-     * Typically, this will be <link> and <meta> elements.
+     * Raw content, to be added at the end of the <head> element of every page (the module is a "global" module).
+     *
+     * Note: until this module implemented ModuleGlobalInterface this method was never called, so the style sheet css/style.css
+     * (an icon for the menu entry) has never been loaded. It is still not loaded, to keep the look of the menus as it was.
      *
      * @return string
      */
     public function headContent(): string
     {
-        return "\n" . '<link rel="stylesheet" href="' . e($this->assetUrl('css/style.css')) . '">' . "\n";
+        # To add a different icon: return "\n" . '<link rel="stylesheet" href="' . e($this->assetUrl('css/style.css')) . '">' . "\n";
+        return "";
     }
 
     /**
      * CSS class for the URL.
+     * 'menu-chart-familybook' is the class of the menu entry for the Family book that comes with webtrees. Adding it here, provides the icon in the charts menu entry for this module's chart.   
      *
      * @return string
      */
@@ -288,7 +296,7 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
         $urlTmp = route(static::class, [
                 'xref' => $individual->xref(),
                 'tree' => $individual->tree()->name(),
-            ] + $parameters + self::DEFAULT_PARAMETERS);
+            ] + $parameters + $this->defaultParameters());
 
             #$this::debugMessage(/*$pPrefix*/ "def: ", /*$pMsgLog*/ self::DEFAULT_PARAMETERS, /*$pMsgStd*/ '', /*$pSuffix*/ '', /*$pToLog*/ true, /*$pToStd*/ false, /*$pToJsConsole*/ false, /*$pWithTime*/ false);
             #$this::debugMessage(/*$pPrefix*/ "parameters: ", /*$pMsgLog*/ $parameters, /*$pMsgStd*/ '', /*$pSuffix*/ '', /*$pToLog*/ true, /*$pToStd*/ false, /*$pToJsConsole*/ false, /*$pWithTime*/ false);
@@ -550,6 +558,8 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
             'title'               => $this->chartTitle($individual),
             'tree'                => $tree,
             'debug'               => $debug,
+            'show_debug_level'    => $this->settings()['show_debug_level'],
+            'config_url'          => Auth::isAdmin($user) ? $this->getConfigLink() : '',
         ]);
     }
 
@@ -798,7 +808,102 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     }
 
     /**
-     * The settings page of the module: the self-tests of the chart layout (administrators only: the name of the action contains "Admin").
+     * The settings of the module with their default values, checked: anything that is not valid is replaced by its default.
+     * The values that this method receives are the raw preferences, so it can be tested without a database.
+     *
+     * @param array<string,mixed> $raw show_debug_level, book_size, generations, places_format, spouses, marriages, divorces, extra_images, debug
+     *
+     * @return array{show_debug_level:bool,book_size:int,generations:int,places_format:int,spouses:bool,marriages:bool,divorces:bool,extra_images:bool,debug:int}
+     */
+    public static function normalizeSettings(array $raw): array
+    {
+        $flag = static function ($value, bool $default): bool {
+            if ($value === null || $value === '') {
+                return $default;
+            }
+
+            return in_array(strtolower((string) $value), ['1', 'true', 'on', 'yes'], true);
+        };
+
+        $int = static function ($value, int $default, array $allowed): int {
+            if (is_string($value) && ctype_digit($value) && strlen($value) <= 9) {
+                $value = (int) $value;
+            }
+
+            return is_int($value) && in_array($value, $allowed, true) ? $value : $default;
+        };
+
+        return [
+            'show_debug_level'      => $flag($raw['show_debug_level'] ?? null, false),
+            'book_size'             => $int($raw['book_size'] ?? null, (int) self::DEFAULT_GENERATIONS, range(self::MINIMUM_BOOK_SIZE, self::MAXIMUM_BOOK_SIZE)),
+            'generations'           => $int($raw['generations'] ?? null, (int) self::DEFAULT_DESCENDANT_GENERATIONS, range(self::MINIMUM_GENERATIONS, self::MAXIMUM_GENERATIONS)),
+            'places_format'         => $int($raw['places_format'] ?? null, self::DEFAULT_PLACES_FORMAT, [self::OPTION_FULL_PLACE_NAME, self::OPTION_CITY_ONLY, self::OPTION_CITY_AND_COUNTRY, self::OPTION_2_LETTER_ISO, self::OPTION_3_LETTER_ISO]),
+            'spouses'               => $flag($raw['spouses'] ?? null, self::DEFAULT_PARAMETERS['spouses']),
+            'marriages'             => $flag($raw['marriages'] ?? null, self::DEFAULT_PARAMETERS['marriages']),
+            'divorces'              => $flag($raw['divorces'] ?? null, self::DEFAULT_PARAMETERS['divorces']),
+            'extra_images'          => $flag($raw['extra_images'] ?? null, self::DEFAULT_PARAMETERS['extra_images']),
+            'debug'                 => $int($raw['debug'] ?? null, self::DEBUG_OPTION_NO_DEBUG, [self::DEBUG_OPTION_NO_DEBUG, self::DEBUG_OPTION_PLACE_SUBSTITUTION]),
+        ];
+    }
+
+    /**
+     * The settings chosen by the administrator (the default values when nothing has been saved).
+     *
+     * @return array{show_debug_level:bool,book_size:int,generations:int,places_format:int,spouses:bool,marriages:bool,divorces:bool,extra_images:bool,debug:int}
+     */
+    public function settings(): array
+    {
+        $raw = [];
+
+        foreach (['show_debug_level', 'book_size', 'generations', 'places_format', 'spouses', 'marriages', 'divorces', 'extra_images', 'debug'] as $name) {
+            $raw[$name] = $this->getPreference($name);
+        }
+
+        return self::normalizeSettings($raw);
+    }
+
+    /**
+     * The options of the chart form that are used when the chart is opened from a menu or a link.
+     *
+     * @return array<string,bool|int|string>
+     */
+    public function defaultParameters(): array
+    {
+        $settings = $this->settings();
+
+        return [
+            'book_size'     => $settings['book_size'],
+            'generations'   => $settings['generations'],
+            'places_format' => $settings['places_format'],
+            'spouses'       => $settings['spouses'],
+            'marriages'     => $settings['marriages'],
+            'divorces'      => $settings['divorces'],
+            'extra_images'  => $settings['extra_images'],
+            'debug'         => $settings['debug'],
+        ];
+    }
+
+    /**
+     * The URL of an action of the settings pages, built from the link of the main settings page so it is right in every version of webtrees.
+     *
+     * @param string               $action AdminTests, AdminFixture, AdminCheck...
+     * @param array<string,string> $query
+     *
+     * @return string
+     */
+    private function adminActionUrl(string $action, array $query = []): string
+    {
+        $url = (string) preg_replace('/Admin(?=$|[?&#])/', $action, $this->getConfigLink(), 1);
+
+        foreach ($query as $name => $value) {
+            $url .= (strpos($url, '?') === false ? '?' : '&') . rawurlencode($name) . '=' . rawurlencode($value);
+        }
+
+        return $url;
+    }
+
+    /**
+     * The main settings page of the module (administrators only: the name of the action contains "Admin").
      *
      * @param ServerRequestInterface $request
      *
@@ -806,17 +911,100 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
      */
     public function getAdminAction(ServerRequestInterface $request): ResponseInterface
     {
+        $this->layout = 'layouts/administration';
+
+        return $this->viewResponse($this->name() . '::admin/settings', [
+            'title'               => I18N::translate('Settings of the enhanced family book chart'),
+            'settings'            => $this->settings(),
+            'action_url'          => $this->getConfigLink(),
+            'tests_url'           => $this->adminActionUrl('AdminTests'),
+            'module_name'         => $this->name(),
+            'module_version'      => self::CUSTOM_VERSION,
+            'maximum_book_size'   => self::MAXIMUM_BOOK_SIZE,
+            'minimum_book_size'   => self::MINIMUM_BOOK_SIZE,
+            'maximum_generations' => self::MAXIMUM_GENERATIONS,
+            'minimum_generations' => self::MINIMUM_GENERATIONS,
+            'places_options'      => $this->abbrPlacesOptions(),
+            'debug_options'       => $this->debugOptions(),
+        ]);
+    }
+
+    /**
+     * Saves the settings. Every value is checked: whatever is not valid is replaced by its default.
+     *
+     * @param ServerRequestInterface $request
+     *
+     * @return ResponseInterface
+     */
+    public function postAdminAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $body = $request->getParsedBody();
+        $body = is_array($body) ? $body : [];
+
+        // A check box that is not checked is not sent.
+        $raw = [];
+
+        foreach (['show_debug_level', 'spouses', 'marriages', 'divorces', 'extra_images'] as $name) {
+            $raw[$name] = isset($body[$name]) ? '1' : '0';
+        }
+
+        foreach (['book_size', 'generations', 'places_format', 'debug'] as $name) {
+            $raw[$name] = isset($body[$name]) && is_string($body[$name]) ? $body[$name] : '';
+        }
+
+        foreach (self::normalizeSettings($raw) as $name => $value) {
+            $this->setPreference($name, is_bool($value) ? ($value ? '1' : '0') : (string) $value);
+        }
+
+        FlashMessages::addMessage(I18N::translate('The preferences for the module “%s” have been updated.', $this->title()), 'success');
+
+        return redirect($this->getConfigLink());
+    }
+
+    /**
+     * The self-tests of the chart layout (administrators only).
+     *
+     * @param ServerRequestInterface $request
+     *
+     * @return ResponseInterface
+     */
+    public function getAdminTestsAction(ServerRequestInterface $request): ResponseInterface
+    {
         require_once __DIR__ . '/FamilyBookChartEnhancedModuleSelfTests.php';
 
         $this->layout = 'layouts/administration';
 
         return $this->viewResponse($this->name() . '::admin/tests', [
-            'title'               => I18N::translate('Self-tests of the chart layout'),
-            'cases'               => SelfTestCases::list(),
-            'fixture_url'         => $this->selfTestFixtureUrl('__CASE__'),
-            'module_name'         => $this->name(),
-            'module_version'      => self::CUSTOM_VERSION,
+            'title'          => I18N::translate('Self-tests of the chart layout'),
+            'cases'          => SelfTestCases::list(),
+            'setting_cases'  => SelfTestCases::settingsList(),
+            'fixture_url'    => $this->adminActionUrl('AdminFixture', ['case' => '__CASE__']),
+            'check_url'      => $this->adminActionUrl('AdminCheck', ['case' => '__CASE__']),
+            'settings_url'   => $this->getConfigLink(),
+            'module_name'    => $this->name(),
+            'module_version' => self::CUSTOM_VERSION,
         ]);
+    }
+
+    /**
+     * One check of the settings logic (default values, invalid values), done on the server.
+     * The answer is a list of problems: empty when the check passes. Only the ids of the catalogue are accepted.
+     *
+     * @param ServerRequestInterface $request
+     *
+     * @return ResponseInterface
+     */
+    public function getAdminCheckAction(ServerRequestInterface $request): ResponseInterface
+    {
+        require_once __DIR__ . '/FamilyBookChartEnhancedModuleSelfTests.php';
+
+        $id = $request->getQueryParams()['case'] ?? '';
+
+        if (!is_string($id) || !SelfTestCases::settingsExists($id)) {
+            throw self::httpException('HttpNotFoundException');
+        }
+
+        return response(['problems' => SelfTestCases::settingsCheck($id)]);
     }
 
     /**
@@ -873,20 +1061,6 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
             . '</head><body><div id="fb-fixture" class="wt-page-content wt-chart wt-chart-family-book" data-expect="' . $expect . '">' . $chart . '</div></body></html>';
 
         return response($html);
-    }
-
-    /**
-     * The URL of a test case page, built from the link of the settings page so it is right in every version of webtrees.
-     *
-     * @param string $case
-     *
-     * @return string
-     */
-    private function selfTestFixtureUrl(string $case): string
-    {
-        $url = (string) preg_replace('/Admin(?=$|[?&#])/', 'AdminFixture', $this->getConfigLink(), 1);
-
-        return $url . (strpos($url, '?') === false ? '?' : '&') . 'case=' . rawurlencode($case);
     }
 
     /**

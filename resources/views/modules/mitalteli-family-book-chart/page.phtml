@@ -21,6 +21,8 @@ use Fisharebest\Webtrees\Tree;
  * @var bool       $places_format
  * @var bool       $extra_images
  * @var string     $title
+ * @var bool       $show_debug_level  Show the debug level option in the form
+ * @var string     $config_url        Link to the settings of the module, only for administrators ('' for everybody else)
  * @var Tree       $tree
  */
 
@@ -715,6 +717,11 @@ function applyStyle(el) {
 
 <h2 class="wt-page-title">
     <?= $title ?>
+    <?php if ($config_url !== '') : ?>
+        <a href="<?= e($config_url) ?>" class="wt-page-title-settings d-print-none" id="fb-settings-link" style="font-size: .6em; text-decoration: none;" title="<?= e(I18N::translate('Settings of the enhanced family book chart')) ?>" aria-label="<?= e(I18N::translate('Settings of the enhanced family book chart')) ?>">
+            <?= view('icons/preferences') ?>
+        </a>
+    <?php endif ?>
 </h2>
 
 <form method="post" class="wt-page-options wt-page-options-family-book-chart d-print-none">
@@ -800,6 +807,7 @@ function applyStyle(el) {
         </div>
     </fieldset>
 
+    <?php if ($show_debug_level) : ?>
     <fieldset>
         <div class="row">
             <label class="col-form-label col-sm-3 wt-page-options-label" for="debug">
@@ -810,6 +818,10 @@ function applyStyle(el) {
             </div>
         </div>
     </fieldset>
+    <?php else : ?>
+        <?php /* The option is hidden (see the settings of the module) but the chart still needs its value. */ ?>
+        <input type="hidden" name="debug" id="debug" value="<?= e((string) $debug) ?>">
+    <?php endif ?>
 
     <div class="row">
         <div class="col-sm-3 wt-page-options-label"></div>

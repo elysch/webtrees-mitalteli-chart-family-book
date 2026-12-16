@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * Main settings page of the module.
+ *
+ * @var string                                                                                                                                                                                       $title
+ * @var array{show_debug_level:bool,book_size:int,generations:int,places_format:int,spouses:bool,marriages:bool,divorces:bool,extra_images:bool,debug:int} $settings
+ * @var string                                                                                                                                                                                       $action_url
+ * @var string                                                                                                                                                                                       $tests_url
+ * @var string                                                                                                                                                                                       $module_name
+ * @var string                                                                                                                                                                                       $module_version
+ * @var int                                                                                                                                                                                          $maximum_book_size
+ * @var int                                                                                                                                                                                          $minimum_book_size
+ * @var int                                                                                                                                                                                          $maximum_generations
+ * @var int                                                                                                                                                                                          $minimum_generations
+ * @var array<int,string>                                                                                                                                                                            $places_options
+ * @var array<int,string>                                                                                                                                                                            $debug_options
+ */
+
+$select = static function (string $name, array $options, $selected): string {
+    $html = '<select class="form-select form-control" name="' . e($name) . '" id="' . e($name) . '">';
+
+    foreach ($options as $value => $label) {
+        $html .= '<option value="' . e((string) $value) . '"' . ((string) $value === (string) $selected ? ' selected' : '') . '>' . e((string) $label) . '</option>';
+    }
+
+    return $html . '</select>';
+};
+
+$checkbox = static function (string $name, string $label, bool $checked): string {
+    return '<div class="form-check"><input class="form-check-input" type="checkbox" name="' . e($name) . '" id="' . e($name) . '" value="1"' . ($checked ? ' checked' : '') . '>'
+        . '<label class="form-check-label" for="' . e($name) . '">' . e($label) . '</label></div>';
+};
+
+$numbers = static function (int $min, int $max): array {
+    $options = [];
+
+    foreach (range($min, $max) as $number) {
+        $options[$number] = I18N::number($number);
+    }
+
+    return $options;
+};
+
+?>
+<h1><?= e($title) ?></h1>
+
+<form method="post" action="<?= e($action_url) ?>" id="fb-settings">
+    <?= csrf_field() ?>
+
+    <fieldset class="mb-4">
+        <legend><?= I18N::translate('Charts menu') ?></legend>
+        <p class="text-muted small">
+            <?= I18N::translate('To avoid having duplicate "Family book" entries in the webtrees <b>Charts</b> menu, you can hide the built-in one by unchecking it in the modules list.') ?>
+        </p>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend><?= I18N::translate('Debug level') ?></legend>
+        <?= $checkbox('show_debug_level', I18N::translate('Show the “Debug level” option in the chart form'), $settings['show_debug_level']) ?>
+        <p class="text-muted small">
+            <?= I18N::translate('It is hidden by default. When it is hidden the chart is always drawn with the default debug level below.') ?>
+        </p>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend><?= I18N::translate('Default values of the chart options') ?></legend>
+        <p class="text-muted small"><?= I18N::translate('They are the values of the form when the chart is opened from a menu or a link. Each user can still change them in the form.') ?></p>
+
+        <div class="row mb-3">
+            <label class="col-sm-3 col-form-label" for="book_size"><?= I18N::translate('Generations') ?></label>
+            <div class="col-sm-9"><?= $select('book_size', $numbers($minimum_book_size, $maximum_book_size), $settings['book_size']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <label class="col-sm-3 col-form-label" for="generations"><?= I18N::translate('Descendant generations') ?></label>
+            <div class="col-sm-9"><?= $select('generations', $numbers($minimum_generations, $maximum_generations), $settings['generations']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <label class="col-sm-3 col-form-label" for="places_format"><?= I18N::translate('Places format') ?></label>
+            <div class="col-sm-9"><?= $select('places_format', $places_options, $settings['places_format']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-sm-3 col-form-label"><?= I18N::translate('Spouses') ?></div>
+            <div class="col-sm-9"><?= $checkbox('spouses', I18N::translate('Show spouses'), $settings['spouses']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-sm-3 col-form-label"><?= I18N::translate('Marriages') ?></div>
+            <div class="col-sm-9"><?= $checkbox('marriages', I18N::translate('Show marriages'), $settings['marriages']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-sm-3 col-form-label"><?= I18N::translate('Divorces') ?></div>
+            <div class="col-sm-9"><?= $checkbox('divorces', I18N::translate('Show divorces'), $settings['divorces']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-sm-3 col-form-label"><?= I18N::translate('Extra images') ?></div>
+            <div class="col-sm-9"><?= $checkbox('extra_images', I18N::translate('Show extra images'), $settings['extra_images']) ?></div>
+        </div>
+        <div class="row mb-3">
+            <label class="col-sm-3 col-form-label" for="debug"><?= I18N::translate('Debug level') ?></label>
+            <div class="col-sm-9"><?= $select('debug', $debug_options, $settings['debug']) ?></div>
+        </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary"><?= I18N::translate('save') ?></button>
+</form>
+
+<hr>
+
+<h2 class="h4"><?= I18N::translate('Self-tests') ?></h2>
+<p>
+    <?= I18N::translate('The self-tests draw the chart for many edge cases and check the result. They do not use or change the data of any family tree.') ?>
+</p>
+<a class="btn-secondary" id="fb-show-tests" href="<?= e($tests_url) ?>"><?= I18N::translate('Show the list of self-tests') ?></a>
+
+<p class="text-muted small mt-4"><?= e($module_name) ?> <?= e($module_version) ?></p>

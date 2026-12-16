@@ -9,7 +9,10 @@ use Fisharebest\Webtrees\I18N;
  *
  * @var string                                          $title
  * @var array<int,array{id:string,title:string,description:string}> $cases
+ * @var array<int,array{id:string,title:string,description:string}> $setting_cases
  * @var string                                          $fixture_url  URL of a test page, with __CASE__ where the id of the case goes
+ * @var string                                          $check_url    URL of a check done on the server, with __CASE__ where the id goes
+ * @var string                                          $settings_url URL of the main settings page
  * @var string                                          $module_name
  * @var string                                          $module_version
  */
@@ -47,6 +50,8 @@ $labels = [
     <?= I18N::translate('They do not use or change the data of any family tree.') ?>
 </p>
 
+<p><a href="<?= e($settings_url) ?>">« <?= I18N::translate('Back to the settings') ?></a></p>
+
 <div class="mb-3">
     <button type="button" id="fb-run-all" class="btn btn-primary"><?= I18N::translate('Run all the tests') ?></button>
     <span id="fb-summary" class="ml-3 ms-3 font-weight-bold fw-bold"></span>
@@ -77,8 +82,19 @@ $labels = [
                 </td>
             </tr>
         <?php endforeach ?>
+        <?php foreach ($setting_cases as $case) : ?>
+            <tr data-case="<?= e($case['id']) ?>" data-kind="server">
+                <td>
+                    <strong><?= e($case['title']) ?></strong>
+                    <div class="text-muted"><?= e($case['description']) ?></div>
+                    <ul class="fb-details list-unstyled" hidden></ul>
+                </td>
+                <td class="fb-status"><span class="badge badge-secondary bg-secondary"><?= $labels['pending'] ?></span></td>
+                <td class="text-nowrap"><button type="button" class="btn btn-sm btn-secondary fb-run"><?= $labels['run'] ?></button></td>
+            </tr>
+        <?php endforeach ?>
         <?php /* Tests of the tests: they check that the measurements do detect a broken layout. They run in the browser only. */ ?>
-        <?php foreach (['meta-junction' => [I18N::translate('The tests detect a line that misses its bracket'), I18N::translate('A deliberately broken drawing must be reported as failed by the junction check.')], 'meta-gap' => [I18N::translate('The tests detect a gap inside a couple'), I18N::translate('A deliberately broken drawing must be reported as failed by the couple check.')], 'meta-coverage' => [I18N::translate('The tests detect a broken vertical line'), I18N::translate('A deliberately broken drawing must be reported as failed by the connector check.')]] as $meta_id => [$meta_title, $meta_description]) : ?>
+        <?php foreach (['meta-junction' => [I18N::translate('The tests detect a line that misses its bracket'), I18N::translate('A deliberately broken drawing must be reported as failed by the junction check.')], 'meta-gap' => [I18N::translate('The tests detect a gap inside a couple'), I18N::translate('A deliberately broken drawing must be reported as failed by the couple check.')], 'meta-coverage' => [I18N::translate('The tests detect a broken vertical line'), I18N::translate('A deliberately broken drawing must be reported as failed by the connector check.')], 'meta-overshoot' => [I18N::translate('The tests detect a line that goes past its junction'), I18N::translate('A vertical line that continues beyond the line it joins must be reported as failed by the connector check.')]] as $meta_id => [$meta_title, $meta_description]) : ?>
             <tr data-case="<?= e($meta_id) ?>" data-meta="1">
                 <td>
                     <strong><?= e($meta_title) ?></strong>
@@ -99,6 +115,7 @@ $labels = [
     'use strict';
 
     var LABELS      = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+    var CHECK_URL   = <?= json_encode($check_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     var FIXTURE_URL = <?= json_encode($fixture_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     var TOLERANCE   = 2.5;   // pixels
     var running     = false;
@@ -211,6 +228,13 @@ $labels = [
             if (!covered) {
                 problems.push('connector #' + (n + 1) + ': the vertical line must go from y=' + round(from) + ' to y=' + round(to) + ' but it is ' + (merged.length === 0 ? 'missing' : 'broken: ' + merged.map(function (m) { return round(m[0]) + '–' + round(m[1]); }).join(', ')));
             }
+
+            // No piece of the line goes past the person or past the line that it joins.
+            segs.forEach(function (s) {
+                if (s[0] < from - TOLERANCE || s[1] > to + TOLERANCE) {
+                    problems.push('connector #' + (n + 1) + ': a piece of the vertical line goes from y=' + round(s[0]) + ' to y=' + round(s[1]) + ', beyond the people and the line it must join (' + round(from) + '–' + round(to) + ')');
+                }
+            });
 
             // All the pieces are on the same vertical, and the line starts right at it.
             var xs = segs.map(function (s) { return s[2]; });
@@ -339,6 +363,12 @@ $labels = [
             check: checkTogether,
             html: '<div data-fb="couple"><div data-fb-role="individual">' + box(10, 10, 'A') + '</div><div data-fb-role="spouse">' + box(160, 10, 'B') + '</div></div>'
         },
+        'meta-overshoot': {
+            check: checkConnectors,
+            html: '<div data-fb-group="g" data-fb-stub="1" style="position:absolute;left:0;top:0;width:100px;height:40px"></div>'
+                + '<div data-fb-group="g" data-fb-v="1" style="position:absolute;left:110px;top:20px;width:10px;height:180px"></div>'
+                + '<div style="position:absolute;left:120px;top:50px;width:10px;height:10px"><div data-fb-link="1" data-fb-group="g" style="width:10px;height:10px;border-bottom:1px solid #000"></div></div>'
+        },
         'meta-coverage': {
             check: checkConnectors,
             html: '<div data-fb-group="g" data-fb-stub="1" style="position:absolute;left:0;top:0;width:100px;height:40px"></div>'
@@ -369,15 +399,28 @@ $labels = [
         });
     }
 
-    function runCase(id) {
+    function runCase(id, kind, title) {
         var meta = META[id];
 
         if (meta) {
             return loadFrame({html: '<!DOCTYPE html><html><body style="margin:0">' + meta.html + '</body></html>'}).then(function (frame) {
                 var result = meta.check(frame.contentDocument);
                 frame.remove();
+                if (meta.direct) {
+                    // The drawing is right: the check itself must find no problems.
+                    return [{id: id, title: result.title, problems: result.problems}];
+                }
                 // The broken drawing must be reported: the test passes when the check finds problems.
                 return [{id: id, title: result.title, problems: result.problems.length > 0 ? [] : ['the broken drawing was not detected']}];
+            });
+        }
+
+        if (kind === 'server') {
+            return fetch(CHECK_URL.replace('__CASE__', encodeURIComponent(id)), {credentials: 'same-origin', headers: {'Accept': 'application/json'}}).then(function (response) {
+                if (!response.ok) { throw new Error(LABELS.load_error + ' (' + response.status + ')'); }
+                return response.json();
+            }).then(function (data) {
+                return [{id: id, title: title, problems: Array.isArray(data.problems) ? data.problems : ['unexpected answer']}];
             });
         }
 
@@ -436,7 +479,7 @@ $labels = [
 
     function runRow(row) {
         badge(row, 'run', LABELS.running);
-        return runCase(row.getAttribute('data-case')).then(function (results) {
+        return runCase(row.getAttribute('data-case'), row.getAttribute('data-kind'), row.querySelector('strong').textContent).then(function (results) {
             return show(row, results);
         }).catch(function (error) {
             row.setAttribute('data-result', 'fail');
