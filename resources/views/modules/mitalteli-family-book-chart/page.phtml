@@ -82,6 +82,27 @@ use Fisharebest\Webtrees\Tree;
         }).join(''))
     }
 
+<?php
+    // Title of the chart as plain text, without the symbol that the module puts at the start of its titles and without characters
+    // that file names do not accept.
+    $file_title = html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $file_title = preg_replace('/^[\s\x{26EE}]+/u', '', $file_title) ?? $file_title;
+    $file_title = preg_replace('~[\x00-\x1F\\\\/:*?"<>|]+~u', ' ', $file_title) ?? $file_title;
+    $file_title = trim($file_title);
+?>
+    // Name of the downloaded files (HTML, PDF) and title suggested as the file name when printing: "<chart title>-YYYY-MM-DD_HH-MM".
+    const FB_FILE_TITLE = <?= json_encode($file_title, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+
+    function exportFileBaseName() {
+        var d = new Date();
+        var timestamp = [d.getFullYear(),
+                         ("00" + (d.getMonth() + 1)).slice(-2),
+                         ("00" + d.getDate()).slice(-2)].join("-") + "_" +
+                        [("00" + d.getHours()).slice(-2),
+                         ("00" + d.getMinutes()).slice(-2)].join("-");
+        return FB_FILE_TITLE + "-" + timestamp;
+    }
+
     function downloadFile(p_blob, p_filename) {
         if (p_blob.size>0) {
             var a = document.body.appendChild(
@@ -156,15 +177,37 @@ use Fisharebest\Webtrees\Tree;
             resolve("Stuff worked!");
         });
     };
+    // Size (CSS pixels) at which an image is drawn in the page. It does not depend on the srcset image (1x..4x) that the browser chose
+    // nor on the pixel density of the screen. For images that are not rendered (hidden facts of the magnifier) the browser reports
+    // the size of the image itself.
+    function renderedImageSize(p_img) {
+        var w = p_img.offsetWidth || p_img.width || p_img.naturalWidth || 0;
+        var h = p_img.offsetHeight || p_img.height || p_img.naturalHeight || 0;
+        return {w: w, h: h};
+    }
+
     var getBase64Image = function (img,callback) {
         return new Promise(function (resolve, reject) {
             convert(img, function(newImg){
                 var newImg = img;
+                var size = renderedImageSize(newImg);
+                // The photo is stored with twice the pixels it uses in the page at most (sharp on high density screens), never
+                // more than the pixels the source image has, so the downloaded HTML does not carry photos bigger than needed.
+                var scale = 2;
+                var canvasWidth = Math.max(1, Math.round(size.w * scale));
+                var canvasHeight = Math.max(1, Math.round(size.h * scale));
+                if (newImg.naturalWidth > 0 && newImg.naturalHeight > 0 && (canvasWidth > newImg.naturalWidth || canvasHeight > newImg.naturalHeight)) {
+                    var ratio = Math.min(newImg.naturalWidth / canvasWidth, newImg.naturalHeight / canvasHeight);
+                    canvasWidth = Math.max(1, Math.round(canvasWidth * ratio));
+                    canvasHeight = Math.max(1, Math.round(canvasHeight * ratio));
+                }
                 var canvas = document.createElement("canvas");
-                canvas.width = newImg.width;
-                canvas.height = newImg.height;
+                canvas.width = canvasWidth;
+                canvas.height = canvasHeight;
                 var ctx = canvas.getContext("2d");
-                ctx.drawImage(newImg, 0, 0);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(newImg, 0, 0, canvasWidth, canvasHeight);
                 var base64=canvas.toDataURL("image/png");
                 callback(base64)
                 resolve("Stuff worked 2!");
@@ -200,6 +243,12 @@ use Fisharebest\Webtrees\Tree;
                                           typeof imgTmp2.src !== 'undefined' && 
                                           (!imgTmp2.src.startsWith("data") && !imgTmp2.src.startsWith("about")) &&
                                           imgTmp2.src === originalUrl ) {
+                                        // The size of the page is fixed in the image (the CSS of the theme does not size these photos).
+                                        var shownSize = renderedImageSize(imgTmp2);
+                                        if (shownSize.w > 0 && shownSize.h > 0) {
+                                            imgTmp2.setAttribute("width", shownSize.w);
+                                            imgTmp2.setAttribute("height", shownSize.h);
+                                        }
                                         imgTmp2.src = base64;
                                         imgTmp2.removeAttribute("srcset");
                                     }
@@ -216,6 +265,17 @@ use Fisharebest\Webtrees\Tree;
         });
     }
 
+    // Elements that are not rendered by definition: they must survive the removal of the hidden content of the downloaded page.
+    var nonRenderedTags = ["head", "title", "meta", "link", "base", "style", "script", "noscript", "template"];
+
+    // Is the element hidden by its own style attribute ("display: none")?
+    // The computed style is NOT used: browsers disagree about it in a document made by DOMParser (Firefox computes it, so it hid the
+    // whole <head>, every <style> and the facts of the magnifier; Chrome/Edge return empty values), and the visibility of the <body>
+    // is hidden on purpose while the page is being captured.
+    function isHiddenByStyleAttribute(node) {
+        return !!(node.style && node.style.display === "none");
+    }
+
     //https://www.reddit.com/r/javascript/comments/27bcao/anyone_have_a_method_for_finding_all_the_hidden/
     function removeHiddenNodes(root) {
       var nodeIterator, node,
@@ -223,16 +283,17 @@ use Fisharebest\Webtrees\Tree;
           i = 0;
       nodeIterator = document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT, function(node) {
         var nodeName = node.nodeName.toLowerCase();
-        if (nodeName === "script" || nodeName === "style" || nodeName === "noscript") {
+        // <html> and <body> are only containers here: look at their children.
+        if (nodeName === "html" || nodeName === "body") {
+          return NodeFilter.FILTER_SKIP;
+        }
+        if (nonRenderedTags.indexOf(nodeName) !== -1) {
           return NodeFilter.FILTER_REJECT;
         }
-        if (node.offsetParent === void 0) {
+        if (isHiddenByStyleAttribute(node)) {
           return NodeFilter.FILTER_ACCEPT;
         }
-        var computedStyle = window.getComputedStyle(node, null);
-        if (computedStyle.getPropertyValue("visibility") === "hidden" || computedStyle.getPropertyValue("display") === "none") {
-          return NodeFilter.FILTER_ACCEPT;
-        }
+        return NodeFilter.FILTER_SKIP;
       });
       while ((node = nodeIterator.nextNode()) && ++i) {
         if (node.parentNode instanceof HTMLElement) {
@@ -398,58 +459,256 @@ function applyStyle(el) {
     const embedCSSInEachElement = createOnceFunctionEmbedCSSInEachElement();
 
 
-    // Function that returns a once function
+    // CSS text of the external style sheets (<link rel="stylesheet">) of the page, collected by embedCSS() to be written in the
+    // downloaded HTML. The style sheets that cannot be read (other origin) are not used: the downloaded HTML has no <link> at all,
+    // so it does not depend on the Internet.
+    var embeddedCssText = "";
+    var embeddedCssPromise = null;
+    var dataUrlCache = {};
+
+    // Downloads a file of this same site and returns it as a data: URL (any other origin, or a failure, gives an empty data: URL).
+    function fetchAsDataUrl(p_absoluteUrl) {
+        if (!dataUrlCache[p_absoluteUrl]) {
+            dataUrlCache[p_absoluteUrl] = new Promise(function (resolve) {
+                var empty = 'data:,';
+                try {
+                    if (new URL(p_absoluteUrl).origin !== window.location.origin) {
+                        resolve(empty);
+                        return;
+                    }
+                } catch (e) {
+                    resolve(empty);
+                    return;
+                }
+                fetch(p_absoluteUrl, {credentials: 'same-origin'})
+                    .then(function (response) {
+                        if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                        return response.blob();
+                    })
+                    .then(function (blob) {
+                        var reader = new FileReader();
+                        reader.onload = function () { resolve(String(reader.result)); };
+                        reader.onerror = function () { resolve(empty); };
+                        reader.readAsDataURL(blob);
+                    })
+                    .catch(function (e) {
+                        console.log('embedCSS: could not embed ' + p_absoluteUrl + ': ' + e);
+                        resolve(empty);
+                    });
+            });
+        }
+        return dataUrlCache[p_absoluteUrl];
+    }
+
+    // Replaces every url(...) of a CSS text (fonts, icons, images) by a data: URL. The relative URLs are resolved against the style sheet.
+    function inlineCssUrls(p_cssText, p_baseHref) {
+        var re = /url\(\s*(['"]?)(.*?)\1\s*\)/g;
+        var match;
+        var urls = {};
+        while ((match = re.exec(p_cssText)) !== null) {
+            var u = match[2].trim();
+            if (u === '' || u.charAt(0) === '#' || /^data:/i.test(u)) {
+                continue;
+            }
+            try {
+                urls[u] = new URL(u, p_baseHref).href;
+            } catch (e) {
+                urls[u] = '';
+            }
+        }
+        var keys = Object.keys(urls);
+        return Promise.all(keys.map(function (k) {
+            return urls[k] === '' ? Promise.resolve('data:,') : fetchAsDataUrl(urls[k]);
+        })).then(function (dataUrls) {
+            var map = {};
+            keys.forEach(function (k, idx) { map[k] = dataUrls[idx]; });
+            return p_cssText.replace(re, function (full, quote, u) {
+                u = u.trim();
+                return Object.prototype.hasOwnProperty.call(map, u) ? 'url("' + map[u] + '")' : full;
+            });
+        });
+    }
+
+    // @font-face with several formats: keep only the woff2 one (when there is one) so the downloaded file is not 4 times bigger.
+    function reduceFontFaceSources(p_cssText) {
+        return p_cssText.replace(/(src\s*:\s*)([^;}]*)/i, function (full, prefix, sources) {
+            var parts = sources.split(/,(?=\s*url\()/);
+            var woff2 = parts.filter(function (part) { return /woff2/i.test(part); });
+            return woff2.length > 0 ? prefix + woff2.join(', ') : full;
+        });
+    }
+
+    // Function that returns a once function. The function returns a Promise (resolved when the CSS is ready).
     function createOnceFunctionEmbedCSS() {
-        let hasBeenCalled = false;
-    
         return function (p_dom, p_reset = false) {
             if (p_reset) {
-                hasBeenCalled = false;
+                embeddedCssPromise = null;
+                embeddedCssText = "";
                 return;
             }
 
-            if (!hasBeenCalled) {
+            if (embeddedCssPromise === null) {
                 console.log(`ENTROOOOO embedCSS`);
-                hasBeenCalled = true;
-                var stylesArray = [];
-                var stylesArrayEmbedded = [];
-                for (var sheet of p_dom.styleSheets) {	
-                    for (let i in [...p_dom.styleSheets]){
-                        try{
-                            if (p_dom.styleSheets[i].href) {
-                                let alreadyConsidered = stylesArray.some(function(item) {
-                                  return item.href === p_dom.styleSheets[i].href
-                                });
-                                if (!alreadyConsidered) {
-                                    const mainCSS = p_dom.styleSheets[i].cssRules; // (CSSRuleList) (I take the first link in this example)
-                                    let mainCSSText = '';
-                                    [...mainCSS].forEach(rule => mainCSSText += rule.cssText);
-                                    stylesArray.push({href: p_dom.styleSheets[i].href, text : mainCSSText});
-                                }
-                            }
-                        }catch(e){
-                            console.log(e);
+                var sheets = [];
+                var hrefs = [];
+                // The CSS is NOT added to the first <style> of the page: that is the one of this view, which is removed from the download
+                // (webtrees does not have any <style> in its <head>), so all the CSS was lost. It is written in the downloaded page by
+                // injectEmbeddedCSS().
+                for (var i = 0; i < p_dom.styleSheets.length; i++) {
+                    try {
+                        var sheet = p_dom.styleSheets[i];
+                        if (sheet.href && hrefs.indexOf(sheet.href) === -1) {
+                            var sheetText = '';
+                            [...sheet.cssRules].forEach(function (rule) {
+                                sheetText += (rule.type === 5 ? reduceFontFaceSources(rule.cssText) : rule.cssText);
+                            });
+                            hrefs.push(sheet.href);
+                            sheets.push({href: sheet.href, text: sheetText});
                         }
+                    } catch (e) {
+                        // Style sheet of another origin (or not readable): it is left out of the download.
+                        console.log(e);
                     }
-                    stylesArray.forEach(function (styleText, index, ar) {
-                        let alreadyEmbedded = stylesArrayEmbedded.includes(styleText.href.trim());
-                        if (!alreadyEmbedded) {
-                            var titleTmp = "/* embedCSS: " + styleText.href.trim() + " */";
-                            console.log('embedCSS inserted: ' + titleTmp);
-                            p_dom.getElementsByTagName('style')[0].innerHTML += "\n" + titleTmp + "\n" + styleText.text;
-                            stylesArrayEmbedded.push(styleText.href.trim());
-                        }
-                    });
                 }
+                embeddedCssPromise = Promise.all(sheets.map(function (item) {
+                    return inlineCssUrls(item.text, item.href).then(function (text) {
+                        console.log('embedCSS inserted: ' + item.href.trim());
+                        return "\n/* embedCSS: " + item.href.trim() + " */\n" + text;
+                    });
+                })).then(function (texts) {
+                    embeddedCssText = texts.join("");
+                });
             } else {
                 console.log('Function embedCSS can only be called once.');
             }
+            return embeddedCssPromise;
         };
     }
     
     // Create the once function for embeding external CSS files
     const embedCSS = createOnceFunctionEmbedCSS();
 
+    // Writes the CSS collected by embedCSS() in a <style> at the beginning of the <head> of the HTML that is going to be downloaded.
+    // It goes before any other <style>, as the <link> of the style sheets were before them in the original page.
+    function injectEmbeddedCSS(p_parsedHTML) {
+        if (embeddedCssText === "") {
+            return;
+        }
+        var head = p_parsedHTML.head;
+        if (!head) {
+            head = p_parsedHTML.createElement('head');
+            p_parsedHTML.documentElement.insertBefore(head, p_parsedHTML.documentElement.firstChild);
+        }
+        var style = p_parsedHTML.createElement('style');
+        style.setAttribute('id', 'mitalteli-fb-embedded-css');
+        style.textContent = embeddedCssText;
+        var anchor = head.querySelector('style, link[rel~="stylesheet"]');
+        if (anchor) {
+            head.insertBefore(style, anchor);
+        } else {
+            head.appendChild(style);
+        }
+    }
+
+
+    // The only JavaScript of the downloaded HTML: the two icons of every box (the magnifier, that shows/hides the facts of the person,
+    // and the menu of other reports/charts of the person). It does not use any library; the rest of the scripts of the page are removed.
+    function standaloneMenusScript() {
+        var selector = '.wt-chart-box-zoom > a.wt-chart-box-icon, .wt-chart-box-links > a.wt-chart-box-icon';
+
+        function setOpen(icon, menu, open) {
+            menu.classList.toggle('show', open);
+            icon.setAttribute('aria-expanded', open ? 'true' : 'false');
+            // zoom-in / zoom-out icons of the magnifier
+            var divs = icon.querySelectorAll(':scope > div');
+            if (divs.length === 2) {
+                divs[0].classList.toggle('d-none', open);
+                divs[1].classList.toggle('d-none', !open);
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            var icon = event.target.closest ? event.target.closest(selector) : null;
+            if (!icon) {
+                // A click anywhere else closes the menu of other reports (the facts of the magnifier stay open).
+                [].forEach.call(document.querySelectorAll('.wt-chart-box-links-dropdown.show'), function (menu) {
+                    setOpen(menu.parentNode.querySelector(':scope > a.wt-chart-box-icon'), menu, false);
+                });
+                return;
+            }
+            event.preventDefault();
+            var menu = icon.parentNode.querySelector(':scope > .dropdown-menu');
+            if (!menu) {
+                return;
+            }
+            var open = !menu.classList.contains('show');
+            if (open && menu.classList.contains('wt-chart-box-links-dropdown')) {
+                // Only one menu of other reports at a time.
+                [].forEach.call(document.querySelectorAll('.wt-chart-box-links-dropdown.show'), function (other) {
+                    setOpen(other.parentNode.querySelector(':scope > a.wt-chart-box-icon'), other, false);
+                });
+            }
+            setOpen(icon, menu, open);
+        });
+    }
+
+    // Makes the downloaded HTML independent of the Internet: no scripts (except the one of the box menus),
+    // and the links (names, photos) only go to this same site, with absolute URLs.
+    function makeStandaloneHtml(p_parsedHTML) {
+        var origin = window.location.origin;
+        var remove = function (element) { element.parentNode.removeChild(element); };
+
+        // Scripts, embedded content and event handlers
+        [].forEach.call(p_parsedHTML.querySelectorAll('script, iframe, object, embed'), remove);
+        [].forEach.call(p_parsedHTML.querySelectorAll('*'), function (element) {
+            [].slice.call(element.attributes).forEach(function (attribute) {
+                if (/^on/i.test(attribute.name)) {
+                    element.removeAttribute(attribute.name);
+                }
+            });
+        });
+
+        // Links (names, photos, menu of other reports): only to this site (absolute URL). "#" links (the icons of the menus) are kept. Any other link loses its href.
+        [].forEach.call(p_parsedHTML.querySelectorAll('a[href]'), function (anchor) {
+            var href = anchor.getAttribute('href');
+            if (href.charAt(0) === '#') {
+                return;
+            }
+            try {
+                var url = new URL(href, document.baseURI);
+                if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin === origin) {
+                    anchor.setAttribute('href', url.href);
+                    return;
+                }
+            } catch (e) {
+                // not a valid URL: removed below
+            }
+            anchor.removeAttribute('href');
+            anchor.removeAttribute('target');
+        });
+
+        // Images that could not be embedded: this site (absolute URL) or nothing.
+        [].forEach.call(p_parsedHTML.querySelectorAll('img[src]'), function (image) {
+            var src = image.getAttribute('src');
+            if (/^data:/i.test(src)) {
+                return;
+            }
+            try {
+                var url = new URL(src, document.baseURI);
+                if (url.origin === origin) {
+                    image.setAttribute('src', url.href);
+                    return;
+                }
+            } catch (e) {
+                // not a valid URL: removed below
+            }
+            image.removeAttribute('src');
+        });
+
+        var script = p_parsedHTML.createElement('script');
+        script.textContent = '(' + standaloneMenusScript.toString() + ')();';
+        p_parsedHTML.body.appendChild(script);
+    }
 
     function PrintDiv(p_div_classes, p_output_type = "") {
         $('#workingimage').css('visibility', 'visible');
@@ -458,6 +717,15 @@ function applyStyle(el) {
         var cssAttributesBackup = {};
         cssAttributesBackup = cssAttributesBackupAndHideForPrinting(p_div_classes);
         $('#workingimage').css('visibility', 'hidden');
+
+        // The browsers suggest the title of the page as the file name ("Save as PDF"): same name as the downloaded HTML.
+        var originalTitle = document.title;
+        var restoreTitle = function () {
+            document.title = originalTitle;
+            window.removeEventListener('afterprint', restoreTitle);
+        };
+        window.addEventListener('afterprint', restoreTitle);
+        document.title = exportFileBaseName();
         window.print();
         cssAttributesRestoreAndShowAfterPrinting(p_div_classes, cssAttributesBackup);
     }
@@ -474,14 +742,16 @@ function applyStyle(el) {
         
                 cssAttributesBackup = cssAttributesBackupAndHideForPrinting(p_div_classes);
 
+                var cssReady = Promise.resolve();
                 { /* GET CSS */
                     if (p_output_type === 'html') {
-                        embedCSS(document);
+                        cssReady = embedCSS(document);
                     } else if (p_output_type === 'pdf') {
                         embedCSSInEachElement(document);
                     }
                 } /* GET CSS */
 
+                cssReady.then(function () {
 
                 print_contents = document.documentElement.outerHTML;
                 var parsedHTML = new DOMParser().parseFromString(print_contents, 'text/html');
@@ -514,11 +784,15 @@ function applyStyle(el) {
 
 
                     ////
-                    // REMOVE LINK TAGS
+                    // REMOVE LINK TAGS (the style sheets were embedded; the HTML must not depend on any other file)
                     var r = parsedHTML.getElementsByTagName('link');
                     
                     for (var i = (r.length-1); i >= 0; i--) {
                         r[i].parentNode.removeChild(r[i]);
+                    }
+
+                    if (p_output_type === 'html') {
+                        injectEmbeddedCSS(parsedHTML);
                     }
                     ////
 
@@ -559,8 +833,10 @@ function applyStyle(el) {
                     [].forEach.call(
                         parsedHTML.querySelectorAll('body *'), 
                         function(element){
-                            var elementDisplay = element.currentStyle ? element.currentStyle.display : getComputedStyle(element, null).display;
-                            if (elementDisplay === 'none') {
+                            if (nonRenderedTags.indexOf(element.nodeName.toLowerCase()) !== -1) {
+                                return;
+                            }
+                            if (isHiddenByStyleAttribute(element)) {
                                 element.parentNode.removeChild(element);
                             }
                         }
@@ -570,20 +846,20 @@ function applyStyle(el) {
 
                 } /* REMOVE UNNEEDED STUF FROM HTML */
 
+                var fileBaseName = exportFileBaseName();
+                if (p_output_type === 'html') {
+                    makeStandaloneHtml(parsedHTML);
+                    // Printing the downloaded HTML suggests the same name as the file.
+                    parsedHTML.title = fileBaseName;
+                }
+
                 print_contents = parsedHTML.documentElement.outerHTML;
 
                 $('#workingimage').css('visibility', 'hidden');
 
-                var d = new Date;
-                timestamp = [d.getFullYear(),
-                           ("00"+(d.getMonth()+1)).slice(-2),
-                           ("00"+d.getDate()).slice(-2)].join("-")+"_"+
-                           [("00"+d.getHours()).slice(-2),
-                           ("00"+d.getMinutes()).slice(-2)].join("-");
-               
                 if (p_output_type === 'html') {
                         var blob = new Blob(['\ufeff' + print_contents], {type: "text/html;charset=utf-8;"});
-                        downloadFile(blob, "<?= strip_tags($title) ?>-" + timestamp + ".html");
+                        downloadFile(blob, fileBaseName + ".html");
                 } else if (p_output_type === 'pdf') {
 
                     var parsedHTML = new DOMParser().parseFromString(print_contents, 'text/html');
@@ -635,7 +911,7 @@ function applyStyle(el) {
                             $('#workingimage').css('visibility', 'hidden');
                         },
                         success:function(blob){
-                            downloadFile(blob, "<?= strip_tags($title) ?>-" + timestamp + ".pdf");
+                            downloadFile(blob, fileBaseName + ".pdf");
                         },
                         error: function(xhr, ajaxOptions, thrownError){
                             alert("aj: " + xhr.status);
@@ -644,6 +920,12 @@ function applyStyle(el) {
                     });
                 }
                 cssAttributesRestoreAndShowAfterPrinting(p_div_classes, cssAttributesBackup);
+
+                }).catch(function (e) {
+                    console.log(e);
+                    $('#workingimage').css('visibility', 'hidden');
+                    cssAttributesRestoreAndShowAfterPrinting(p_div_classes, cssAttributesBackup);
+                });
             });
         } else {
             console.log("p_output_type desconocido ["+p_output_type+"]");

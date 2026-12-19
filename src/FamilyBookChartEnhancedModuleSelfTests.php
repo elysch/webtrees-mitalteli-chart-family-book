@@ -257,9 +257,11 @@ final class SelfTestCases
     /**
      * Runs one check of the settings.
      *
+     * @param object|null $instance The module, for the checks that need to look at webtrees
+     *
      * @return array<int,string> The problems found (empty when the check passes)
      */
-    public static function settingsCheck(string $id): array
+    public static function settingsCheck(string $id, $instance = null): array
     {
         $definitions = self::settingsDefinitions();
 
@@ -268,7 +270,7 @@ final class SelfTestCases
         }
 
         try {
-            return ($definitions[$id]['check'])();
+            return ($definitions[$id]['check'])($instance);
         } catch (\Throwable $exception) {
             return ['exception: ' . $exception->getMessage()];
         }
@@ -301,9 +303,30 @@ final class SelfTestCases
         $module = EnhancedFamilyBookChartModule::class;
 
         return [
+            'settings-core-status' => [
+                'title'       => I18N::translate('Settings: disabling the webtrees "Family book" chart'),
+                'description' => I18N::translate('The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.'),
+                'check'       => static function () use ($module): array {
+                    return self::differences(
+                        ['disabled' => 'disabled', 'enabled' => 'enabled'],
+                        ['disabled' => $module::coreFamilyBookStatus(false), 'enabled' => $module::coreFamilyBookStatus(true)]
+                    );
+                },
+            ],
+            'settings-core-found' => [
+                'title'       => I18N::translate('Settings: the webtrees "Family book" chart can be found'),
+                'description' => I18N::translate('The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.'),
+                'check'       => static function ($instance = null): array {
+                    if (!is_object($instance) || !method_exists($instance, 'coreFamilyBookState')) {
+                        return ['the module is not available to this check'];
+                    }
+
+                    return $instance->coreFamilyBookState()['found'] ? [] : ['the module "family_book_chart" of webtrees was not found: the option of the settings page cannot change it'];
+                },
+            ],
             'settings-defaults' => [
                 'title'       => I18N::translate('Settings: values when nothing has been saved'),
-                'description' => I18N::translate('The webtrees "Family book" is hidden, the debug level is hidden and the options of the chart have their usual values.'),
+                'description' => I18N::translate('The debug level is hidden and the options of the chart have their usual values.'),
                 'check'       => static function () use ($module): array {
                     return self::differences([
                         'show_debug_level'      => false,

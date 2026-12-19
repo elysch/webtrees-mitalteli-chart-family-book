@@ -55,7 +55,19 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     public ModuleService $module_service;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '3.0.0';
+    public const CUSTOM_VERSION = '3.0.1';
+
+    /**
+     * Name of the module of webtrees that draws the "Family book" chart.
+     */
+    public const CORE_FAMILY_BOOK_MODULE = 'family_book_chart';
+
+    /**
+     * The first time that this module runs it disables the "Family book" chart of webtrees, as the option of the settings page is
+     * ticked by default. Set it to false to leave the chart of webtrees as it is. After that first time only the administrator changes it
+     * (with the option of the settings page, or with the check box of the modules list).
+     */
+    public const DISABLE_CORE_FAMILY_BOOK_BY_DEFAULT = true;
     public const GITHUB_REPO = 'webtrees-mitalteli-chart-family-book';
     public const AUTHOR_WEBSITE = 'https://github.com/elysch/webtrees-mitalteli-chart-family-book/';
     public const CUSTOM_SUPPORT_URL = self::AUTHOR_WEBSITE . 'issues';
@@ -128,6 +140,8 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
      */
     public function boot(): void
     {
+        $this->applyCoreFamilyBookDefault();
+
         if (class_exists(self::ROUTE_COLLECTION_CLASS)) {
             // webtrees 2.3+: the route name is the controller class, and the controller is
             // resolved from the container. Custom modules are not created by the container,
@@ -903,6 +917,90 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     }
 
     /**
+     * The status that webtrees stores for a module that is enabled / disabled in the modules list.
+     *
+     * @param bool $enabled
+     *
+     * @return string
+     */
+    public static function coreFamilyBookStatus(bool $enabled): string
+    {
+        return $enabled ? 'enabled' : 'disabled';
+    }
+
+    /**
+     * Whether the "Family book" chart of webtrees exists, and whether it is enabled in the modules list.
+     *
+     * @return array{found:bool,enabled:bool}
+     */
+    public function coreFamilyBookState(): array
+    {
+        $module = $this->module_service->findByName(self::CORE_FAMILY_BOOK_MODULE, true);
+
+        return ['found' => $module !== null, 'enabled' => $module !== null && $module->isEnabled()];
+    }
+
+    /**
+     * Enables or disables the "Family book" chart of webtrees, exactly as the check box of the modules list does (it writes the
+     * status of the module in the "module" table). The way to write to the database is not the same in every version of webtrees.
+     *
+     * @param bool $enabled
+     *
+     * @return bool True when the status was changed
+     */
+    public function setCoreFamilyBookEnabled(bool $enabled): bool
+    {
+        $module = $this->module_service->findByName(self::CORE_FAMILY_BOOK_MODULE, true);
+
+        if ($module === null || $module->isEnabled() === $enabled) {
+            return false;
+        }
+
+        $status = self::coreFamilyBookStatus($enabled);
+
+        if (class_exists('Fisharebest\\Collection\\Collection')) {
+            // webtrees 2.3: DB::query(table: 'module')->whereEqual(...)->update(...)
+            $query = call_user_func_array(['Fisharebest\\Webtrees\\DB', 'query'], ['table' => 'module']);
+            $query->whereEqual('module_name', self::CORE_FAMILY_BOOK_MODULE)->update(['status' => $status]);
+        } else {
+            // webtrees 2.0 (Illuminate) and 2.1 / 2.2 (Fisharebest\Webtrees\DB): DB::table('module')->where(...)->update(...)
+            $db = class_exists('Fisharebest\\Webtrees\\DB') ? 'Fisharebest\\Webtrees\\DB' : 'Illuminate\\Database\\Capsule\\Manager';
+            $db::table('module')->where('module_name', '=', self::CORE_FAMILY_BOOK_MODULE)->update(['status' => $status]);
+        }
+
+        return true;
+    }
+
+    /**
+     * The first time that the module runs, disable the "Family book" chart of webtrees (see DISABLE_CORE_FAMILY_BOOK_BY_DEFAULT).
+     * It is done once: afterwards the administrator decides, and a site is never broken by this.
+     *
+     * @return void
+     */
+    private function applyCoreFamilyBookDefault(): void
+    {
+        if (!self::DISABLE_CORE_FAMILY_BOOK_BY_DEFAULT) {
+            return;
+        }
+
+        try {
+            if ($this->getPreference('core_family_book_default_applied') !== '') {
+                return;
+            }
+
+            // The module of webtrees is not in the database yet: try again in the next request.
+            if (!$this->coreFamilyBookState()['found']) {
+                return;
+            }
+
+            $this->setCoreFamilyBookEnabled(false);
+            $this->setPreference('core_family_book_default_applied', '1');
+        } catch (\Throwable $exception) {
+            // Nothing to do: the chart of webtrees just stays as it is.
+        }
+    }
+
+    /**
      * The main settings page of the module (administrators only: the name of the action contains "Admin").
      *
      * @param ServerRequestInterface $request
@@ -916,6 +1014,8 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
         return $this->viewResponse($this->name() . '::admin/settings', [
             'title'               => I18N::translate('Settings of the enhanced family book chart'),
             'settings'            => $this->settings(),
+            'core_found'          => $this->coreFamilyBookState()['found'],
+            'disable_core_family_book' => !$this->coreFamilyBookState()['enabled'],
             'action_url'          => $this->getConfigLink(),
             'tests_url'           => $this->adminActionUrl('AdminTests'),
             'module_name'         => $this->name(),
@@ -955,6 +1055,27 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
         foreach (self::normalizeSettings($raw) as $name => $value) {
             $this->setPreference($name, is_bool($value) ? ($value ? '1' : '0') : (string) $value);
         }
+
+        // The "Family book" chart of webtrees: the same as unticking / ticking its check box in the modules list.
+        $disable = isset($body['disable_core_family_book']);
+        $state   = $this->coreFamilyBookState();
+
+        if ($state['found'] && $state['enabled'] === $disable) {
+            try {
+                $this->setCoreFamilyBookEnabled(!$disable);
+                $title   = $this->module_service->findByName(self::CORE_FAMILY_BOOK_MODULE, true)->title();
+
+                // These messages (with curly quotes) are translated by every version of webtrees.
+                $message = $disable ? I18N::translate('The module “%s” has been disabled.', $title) : I18N::translate('The module “%s” has been enabled.', $title);
+
+                FlashMessages::addMessage($message, 'success');
+            } catch (\Throwable $exception) {
+                FlashMessages::addMessage(I18N::translate('The state of the webtrees "Family book" chart could not be changed.'), 'danger');
+            }
+        }
+
+        // Once the administrator has saved the settings, the default is not applied any more.
+        $this->setPreference('core_family_book_default_applied', '1');
 
         FlashMessages::addMessage(I18N::translate('The preferences for the module “%s” have been updated.', $this->title()), 'success');
 
@@ -1004,7 +1125,7 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
             throw self::httpException('HttpNotFoundException');
         }
 
-        return response(['problems' => SelfTestCases::settingsCheck($id)]);
+        return response(['problems' => SelfTestCases::settingsCheck($id, $this)]);
     }
 
     /**

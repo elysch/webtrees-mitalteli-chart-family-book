@@ -9,6 +9,8 @@ use Fisharebest\Webtrees\I18N;
  *
  * @var string                                                                                                                                                                                       $title
  * @var array{show_debug_level:bool,book_size:int,generations:int,places_format:int,spouses:bool,marriages:bool,divorces:bool,extra_images:bool,debug:int} $settings
+ * @var bool                                                                                                                                                                                         $core_found                Whether the Family book chart of webtrees exists
+ * @var bool                                                                                                                                                                                         $disable_core_family_book  Whether it is disabled in the modules list
  * @var string                                                                                                                                                                                       $action_url
  * @var string                                                                                                                                                                                       $tests_url
  * @var string                                                                                                                                                                                       $module_name
@@ -54,9 +56,14 @@ $numbers = static function (int $min, int $max): array {
 
     <fieldset class="mb-4">
         <legend><?= I18N::translate('Charts menu') ?></legend>
-        <p class="text-muted small">
-            <?= I18N::translate('To avoid having duplicate "Family book" entries in the webtrees <b>Charts</b> menu, you can hide the built-in one by unchecking it in the modules list.') ?>
-        </p>
+        <?php if ($core_found) : ?>
+            <?= $checkbox('disable_core_family_book', I18N::translate('Disable the webtrees built-in "Family book" chart'), $disable_core_family_book) ?>
+            <p class="text-muted small">
+                <?= I18N::translate('It does the same as unchecking the module in the modules list (Control panel / Modules / Charts): the chart of webtrees is removed from the <b>Charts</b> menus, so they show this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.') ?>
+            </p>
+        <?php else : ?>
+            <p class="text-muted small"><?= I18N::translate('The webtrees built-in "Family book" chart was not found.') ?></p>
+        <?php endif ?>
     </fieldset>
 
     <fieldset class="mb-4">
@@ -114,6 +121,6 @@ $numbers = static function (int $min, int $max): array {
 <p>
     <?= I18N::translate('The self-tests draw the chart for many edge cases and check the result. They do not use or change the data of any family tree.') ?>
 </p>
-<a class="btn-secondary" id="fb-show-tests" href="<?= e($tests_url) ?>"><?= I18N::translate('Show the list of self-tests') ?></a>
+<a id="fb-show-tests" href="<?= e($tests_url) ?>"><?= I18N::translate('Show the list of self-tests') ?></a>
 
 <p class="text-muted small mt-4"><?= e($module_name) ?> <?= e($module_version) ?></p>

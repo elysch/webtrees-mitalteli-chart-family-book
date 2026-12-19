@@ -63,7 +63,6 @@
     'Running the tests…' => 'Ejecutando las pruebas…',
     'Test' => 'Prueba',
     'Result' => 'Resultado',
-    'Preview' => 'Vista previa',
     'The tests detect a line that misses its bracket' => 'Las pruebas detectan una línea que no llega a su llave',
     'A deliberately broken drawing must be reported as failed by the junction check.' => 'Un dibujo roto a propósito debe ser reportado como fallido por la verificación de uniones.',
     'The tests detect a gap inside a couple' => 'Las pruebas detectan un espacio dentro de una pareja',
@@ -124,7 +123,6 @@
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Una línea vertical que continúa más allá de la línea que une debe ser reportada como fallida por la verificación de conectores.',
     'In a menu with both entries, only the one of webtrees is hidden.' => 'En un menú con las dos entradas, solo se oculta la de webtrees.',
     'Charts menu' => 'Menú de diagramas',
-    'To avoid having duplicate "Family book" entries in the webtrees <b>Charts</b> menu, you can hide the built-in one by unchecking it in the modules list.' => 'Para evitar que aparezcan entradas duplicadas de "Libro familiar" en el menú <b>Diagramas</b> de webtrees, puedes ocultar la opción integrada desmarcándola en la lista de módulos.',
     'Only the entry in the menus is hidden, so the list shows this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.' => 'Solo se oculta la entrada en los menús, así que la lista muestra este reporte en lugar de los dos. Desmárquelo para que se muestren al mismo tiempo el reporte de webtrees y este.',
     'Show the “Debug level” option in the chart form' => 'Mostrar la opción «Nivel de debug» en el formulario del reporte',
     'It is hidden by default. When it is hidden the chart is always drawn with the default debug level below.' => 'Está oculta por omisión. Mientras esté oculta, el reporte siempre se dibuja con el nivel de debug por omisión de abajo.',
@@ -134,7 +132,7 @@
     'The self-tests draw the chart for many edge cases and check the result. They do not use or change the data of any family tree.' => 'Las pruebas automáticas dibujan el reporte para muchos casos borde y revisan el resultado. No usan ni modifican los datos de ningún árbol genealógico.',
     'Show the list of self-tests' => 'Ver la lista de pruebas unitarias',
     'Settings: values when nothing has been saved' => 'Configuración: valores cuando no se ha guardado nada',
-    'The webtrees "Family book" is hidden, the debug level is hidden and the options of the chart have their usual values.' => 'El «Family book» de webtrees está oculto, el nivel de debug está oculto y las opciones del reporte tienen sus valores habituales.',
+    'The debug level is hidden and the options of the chart have their usual values.' => 'El nivel de debug está oculto y las opciones del diagrama tienen sus valores habituales.',
     'Settings: valid values are kept' => 'Configuración: los valores válidos se conservan',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Todos los valores permitidos de cada opción se aceptan, incluidos los límites de los rangos.',
     'Settings: invalid values are replaced by their default' => 'Configuración: los valores inválidos se reemplazan por su valor por omisión',
@@ -143,5 +141,14 @@
     'The values are stored as text: reading them again gives exactly the same settings.' => 'Los valores se guardan como texto: al leerlos de nuevo se obtiene exactamente la misma configuración.',
     'It only targets the entry of webtrees, never the entry of this module, which has the same class plus its own.' => 'Solo apunta a la entrada de webtrees, nunca a la de este módulo, que tiene la misma clase más una propia.',
 
-    ];
+    // Option to disable the Family book chart of webtrees
+    'It does the same as unchecking the module in the modules list (Control panel / Modules / Charts): the chart of webtrees is removed from the <b>Charts</b> menus, so they show this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.' => 'Hace lo mismo que desmarcar el módulo en la lista de módulos (Panel de control / Módulos / Diagramas): el diagrama de webtrees se quita de los menús de <b>Diagramas</b>, así que muestran este diagrama en lugar de los dos. Desmárquelo para que se muestren al mismo tiempo el diagrama de webtrees y este.',
+    'Disable the webtrees built-in "Family book" chart' => 'Deshabilitar el diagrama «Libro familiar» incluido en webtrees',
+    'The webtrees built-in "Family book" chart was not found.' => 'No se encontró el diagrama «Libro familiar» incluido en webtrees.',
+    'The state of the webtrees "Family book" chart could not be changed.' => 'No se pudo cambiar el estado del diagrama «Libro familiar» de webtrees.',
+    'Settings: disabling the webtrees "Family book" chart' => 'Configuración: deshabilitar el diagrama «Libro familiar» de webtrees',
+    'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => 'La opción escribe el mismo estado que la casilla de la lista de módulos: «disabled» cuando está marcada y «enabled» cuando no lo está.',
+    'Settings: the webtrees "Family book" chart can be found' => 'Configuración: el diagrama «Libro familiar» de webtrees se puede encontrar',
+    'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => 'La opción necesita el módulo de webtrees llamado family_book_chart. Aquí su estado solo se lee, nunca se cambia.',
+];
 ?>

@@ -40,6 +40,5 @@
     "City and country" => "Ciutat i pa&#xED;s",   // FamilyBookChartEnhancedModule.php
     "City and 2 letter ISO country code" => "Ciutat i codi ISO de pa&#xED;s de 2 lletres",  // FamilyBookChartEnhancedModule.php
     "City and 3 letter ISO country code" => "Ciutat i codi ISO de pa&#xED;s de 3 lletres", // FamilyBookChartEnhancedModule.php
-
     ];
 ?>
