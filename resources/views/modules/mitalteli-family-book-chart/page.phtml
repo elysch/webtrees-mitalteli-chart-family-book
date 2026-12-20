@@ -41,15 +41,12 @@ use Fisharebest\Webtrees\Tree;
        pinned to the bottom of the visible area so it can be reached without scrolling to the end of the chart. */
     .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book { overflow-x: auto; scrollbar-width: none; }
     .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book::-webkit-scrollbar { display: none; }
-    #mitalteli-fb-hscroll { position: sticky; bottom: 0; z-index: 10; overflow-x: scroll; overflow-y: hidden; background: var(--bs-body-bg, #fff); }
-    #mitalteli-fb-hscroll-inner { height: 1px; }
-    /* Persistent, classic-looking scrollbar (also on systems with overlay scrollbars, e.g. macOS). */
-    #mitalteli-fb-hscroll::-webkit-scrollbar { height: 14px; }
-    #mitalteli-fb-hscroll::-webkit-scrollbar-track { background: #e9ecef; }
-    #mitalteli-fb-hscroll::-webkit-scrollbar-thumb { background: #8a8f98; border: 3px solid #e9ecef; border-radius: 7px; }
-    @supports not selector(::-webkit-scrollbar) {
-        #mitalteli-fb-hscroll { scrollbar-width: auto; scrollbar-color: #8a8f98 #e9ecef; }
-    }
+    /* The bar is drawn with elements of the page (track + thumb) instead of a native scrollbar: browsers with overlay scrollbars
+       (Firefox on Windows 11, macOS...) show a native bar only for a moment and very thin, and they cannot be forced to keep it. */
+    #mitalteli-fb-hscroll { position: sticky; bottom: 0; z-index: 10; display: none; height: 14px; overflow: hidden; background: #e9ecef; user-select: none; -webkit-user-select: none; touch-action: none; }
+    #mitalteli-fb-hscroll-thumb { position: absolute; top: 2px; left: 0; height: 10px; min-width: 30px; border-radius: 5px; background: #8a8f98; cursor: grab; touch-action: none; }
+    #mitalteli-fb-hscroll-thumb:hover, #mitalteli-fb-hscroll-thumb.mitalteli-fb-dragging { background: #6c7380; }
+    #mitalteli-fb-hscroll-thumb.mitalteli-fb-dragging { cursor: grabbing; }
     /* Printing: no scrollbars, so the whole chart is printed. */
     @media print {
         .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book { overflow: visible !important; }
@@ -538,6 +535,22 @@ function applyStyle(el) {
         });
     }
 
+    // CSS text of a rule for the downloaded HTML.
+    // - @font-face: only the woff2 source.
+    // - The theme of webtrees hides the horizontal overflow of the <body> (".wt-global { overflow: hidden scroll }"). In the downloaded
+    //   page the chart is not inside any scroll box, so that declaration is left out and the window can show its scroll bars.
+    //   (Only the embedded copy is changed, not the style sheet of the page.)
+    function cssTextForDownload(p_rule) {
+        var text = p_rule.cssText;
+        if (p_rule.type === 5) {
+            return reduceFontFaceSources(text);
+        }
+        if (p_rule.type === 1 && /(^|,)\s*(body)?\.wt-global\s*(,|$)/.test(p_rule.selectorText || '')) {
+            text = text.replace(/(^|[{;\s])overflow(-x|-y)?\s*:[^;}]*;?/gi, '$1');
+        }
+        return text;
+    }
+
     // Function that returns a once function. The function returns a Promise (resolved when the CSS is ready).
     function createOnceFunctionEmbedCSS() {
         return function (p_dom, p_reset = false) {
@@ -560,7 +573,7 @@ function applyStyle(el) {
                         if (sheet.href && hrefs.indexOf(sheet.href) === -1) {
                             var sheetText = '';
                             [...sheet.cssRules].forEach(function (rule) {
-                                sheetText += (rule.type === 5 ? reduceFontFaceSources(rule.cssText) : rule.cssText);
+                                sheetText += cssTextForDownload(rule);
                             });
                             hrefs.push(sheet.href);
                             sheets.push({href: sheet.href, text: sheetText});
@@ -657,6 +670,14 @@ function applyStyle(el) {
     function makeStandaloneHtml(p_parsedHTML) {
         var origin = window.location.origin;
         var remove = function (element) { element.parentNode.removeChild(element); };
+
+        // Loading animation (overlay and first-load box, with their <style>) and the working image: removed, not only hidden, so the
+        // downloaded page has no moving image.
+        [].forEach.call(p_parsedHTML.querySelectorAll('#mitalteli-fb-loading-initial, #mitalteli-fb-loading-overlay, .mitalteli-fb-loading, #workingimage'), remove);
+
+        // The scroll bar of the chart is only for the page of webtrees.
+        var scrollBar = p_parsedHTML.getElementById('mitalteli-fb-hscroll');
+        if (scrollBar) { remove(scrollBar); }
 
         // Scripts, embedded content and event handlers
         [].forEach.call(p_parsedHTML.querySelectorAll('script, iframe, object, embed'), remove);
@@ -1145,33 +1166,74 @@ function applyStyle(el) {
 
 <div class="wt-ajax-load wt-page-content wt-chart wt-chart-family-book" data-ajax-url="<?= e($ajax_url) ?>" data-wt-ajax-url="<?= e($ajax_url) ?>"></div><!-- ajax -->
 
-<div id="mitalteli-fb-hscroll" class="d-print-none" aria-hidden="true"><div id="mitalteli-fb-hscroll-inner"></div></div>
+<div id="mitalteli-fb-hscroll" class="d-print-none" aria-hidden="true"><div id="mitalteli-fb-hscroll-thumb"></div></div>
 
 <script id="fbk_hscroll" type="text/javascript">
     (function () {
         var chart = document.querySelector('.wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book');
         var bar = document.getElementById('mitalteli-fb-hscroll');
-        var inner = document.getElementById('mitalteli-fb-hscroll-inner');
-        if (!chart || !bar || !inner) { return; }
+        var thumb = document.getElementById('mitalteli-fb-hscroll-thumb');
+        if (!chart || !bar || !thumb) { return; }
 
-        // Keep the proxy bar as wide as the chart box, and its content as wide as the chart content.
+        var drag = null;
+
+        // Sizes of the bar for the current chart: the thumb is as wide as the visible part of the chart is of the whole chart.
+        function metrics() {
+            var trackWidth = bar.clientWidth;
+            var thumbWidth = Math.min(trackWidth, Math.max(30, Math.round(trackWidth * chart.clientWidth / chart.scrollWidth)));
+            return {
+                maxScroll: chart.scrollWidth - chart.clientWidth,
+                maxLeft: trackWidth - thumbWidth,
+                thumbWidth: thumbWidth
+            };
+        }
+
+        // Keep the bar as wide as the chart box, hidden when everything fits, and the thumb in the position of the chart.
         function update() {
+            if (chart.scrollWidth <= chart.clientWidth + 1) {
+                bar.style.display = 'none';
+                return;
+            }
+            bar.style.display = 'block';
             bar.style.width = chart.clientWidth + 'px';
-            inner.style.width = chart.scrollWidth + 'px';
-            bar.scrollLeft = chart.scrollLeft;
+            var m = metrics();
+            thumb.style.width = m.thumbWidth + 'px';
+            thumb.style.left = (m.maxScroll > 0 ? Math.round(chart.scrollLeft / m.maxScroll * m.maxLeft) : 0) + 'px';
         }
 
-        // Scroll the chart when the proxy bar moves, and the other way round (wheel, touch, keyboard).
-        function link(from, to) {
-            from.addEventListener('scroll', function () {
-                // Setting scrollLeft on the other element fires its own scroll event, which finds both equal and stops.
-                if (Math.abs(to.scrollLeft - from.scrollLeft) > 0.5) {
-                    to.scrollLeft = from.scrollLeft;
-                }
-            });
+        chart.addEventListener('scroll', update);
+
+        // Drag the thumb (mouse, touch and pen).
+        thumb.addEventListener('pointerdown', function (event) {
+            event.preventDefault();
+            drag = { x: event.clientX, scrollLeft: chart.scrollLeft };
+            thumb.classList.add('mitalteli-fb-dragging');
+            if (thumb.setPointerCapture) { thumb.setPointerCapture(event.pointerId); }
+        });
+        thumb.addEventListener('pointermove', function (event) {
+            if (!drag) { return; }
+            var m = metrics();
+            chart.scrollLeft = drag.scrollLeft + (event.clientX - drag.x) * m.maxScroll / Math.max(1, m.maxLeft);
+        });
+        function endDrag() {
+            drag = null;
+            thumb.classList.remove('mitalteli-fb-dragging');
         }
-        link(bar, chart);
-        link(chart, bar);
+        thumb.addEventListener('pointerup', endDrag);
+        thumb.addEventListener('pointercancel', endDrag);
+
+        // Click on the track: one page towards that side.
+        bar.addEventListener('pointerdown', function (event) {
+            if (event.target !== bar) { return; }
+            var direction = event.clientX < thumb.getBoundingClientRect().left ? -1 : 1;
+            chart.scrollBy({ left: direction * chart.clientWidth * 0.9, behavior: 'smooth' });
+        });
+
+        // Wheel over the bar scrolls the chart sideways.
+        bar.addEventListener('wheel', function (event) {
+            event.preventDefault();
+            chart.scrollLeft += event.deltaX || event.deltaY;
+        }, { passive: false });
 
         window.addEventListener('resize', update);
         window.addEventListener('load', update);

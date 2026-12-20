@@ -134,6 +134,14 @@ $labels = [
             return u === null ? {top: r.top, bottom: r.bottom, left: r.left, right: r.right} : {top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom), left: Math.min(u.left, r.left), right: Math.max(u.right, r.right)};
         }, null);
     }
+    // The couple of a block of ancestors itself (not the couples of the blocks of ancestors that are inside it). Test drawings without it use the block.
+    function ownCouple(block) { return block.querySelector(':scope > [data-fb-couple]') || block; }
+    function coupleBoxes(block) {
+        var couple = ownCouple(block);
+        return ['husband', 'marriage', 'divorce', 'wife'].reduce(function (list, role) {
+            return list.concat(all(couple, '[data-fb-role="' + role + '"]').filter(function (w) { return w.closest('[data-fb="parents"]') === block; }).reduce(function (l, w) { return l.concat(boxesOf(w)); }, []));
+        }, []).map(rect);
+    }
     function expectations(doc) {
         var fixture = doc.getElementById('fb-fixture');
         try { return JSON.parse(fixture.getAttribute('data-expect') || '{}'); } catch (e) { return {}; }
@@ -171,24 +179,35 @@ $labels = [
     }
 
     // The line that enters a block of ancestors must hit the vertical line of its bracket (between the husband and the wife).
+    // A line that comes from the individual's side arrives at the middle of its row, where the couple of the parents is not necessarily: a vertical
+    // piece (a direct child of the row) must join that line with the bracket.
     function checkJunctions(doc) {
         var problems = [];
 
         all(doc, '[data-fb-link]').forEach(function (link, n) {
             var root = doc.querySelector('[data-fb-root="' + link.getAttribute('data-fb-target') + '"]');
             if (root === null) { problems.push('line #' + (n + 1) + ': its block of ancestors was not found'); return; }
-            var husband = root.querySelector('[data-fb-role="husband"]');
-            var wife    = root.querySelector('[data-fb-role="wife"]');
+            var couple  = ownCouple(root);
+            var husband = couple.querySelector('[data-fb-role="husband"]');
+            var wife    = couple.querySelector('[data-fb-role="wife"]');
             var y       = rect(link).bottom - 0.5;
             var top     = middle(rect(husband));
             var bottom  = middle(rect(wife));
+            var drawn   = link.classList.contains('mitalteli-fb-ln');   // a line drawn between two boxes, not a piece inside a spacer cell
 
             if (y < top - TOLERANCE || y > bottom + TOLERANCE) {
-                problems.push('line #' + (n + 1) + ' arrives at y=' + round(y) + ' but the bracket of its ancestors goes from ' + round(top) + ' to ' + round(bottom));
+                var chart = link.closest('[data-fb="chart"]');
+                var join  = !drawn && chart ? chart.querySelector(':scope > .mitalteli-fb-lv') : null;
+                var joins = join !== null
+                    && rect(join).top <= y + TOLERANCE && rect(join).bottom >= y - TOLERANCE
+                    && rect(join).top <= bottom + TOLERANCE && rect(join).bottom >= top - TOLERANCE;
+                if (!joins) {
+                    problems.push('line #' + (n + 1) + ' arrives at y=' + round(y) + ' but the bracket of its ancestors goes from ' + round(top) + ' to ' + round(bottom));
+                }
             }
-            var spacer = link.parentElement;
-            if (Math.abs(rect(spacer).right - rect(root).left) > TOLERANCE) {
-                problems.push('line #' + (n + 1) + ' does not reach the block of ancestors (' + round(rect(root).left - rect(spacer).right) + 'px apart)');
+            var end = drawn ? rect(link).right : rect(link.parentElement).right;
+            if (Math.abs(end - rect(root).left) > TOLERANCE) {
+                problems.push('line #' + (n + 1) + ' does not reach the block of ancestors (' + round(rect(root).left - end) + 'px apart)');
             }
         });
 
@@ -241,7 +260,8 @@ $labels = [
             if (xs.length > 0 && Math.max.apply(null, xs) - Math.min.apply(null, xs) > TOLERANCE) {
                 problems.push('connector #' + (n + 1) + ': its pieces are not on the same vertical (x from ' + round(Math.min.apply(null, xs)) + ' to ' + round(Math.max.apply(null, xs)) + ')');
             }
-            if (xs.length > 0 && Math.abs(rect(group.links[0].parentElement).left - xs[0]) > TOLERANCE) {
+            var linkStart = group.links[0].classList.contains('mitalteli-fb-ln') ? rect(group.links[0]).left : rect(group.links[0].parentElement).left;
+            if (xs.length > 0 && Math.abs(linkStart - xs[0]) > TOLERANCE) {
                 problems.push('connector #' + (n + 1) + ': the horizontal line does not start at the vertical line');
             }
         });
@@ -249,25 +269,20 @@ $labels = [
         return {id: 'connectors', title: 'Each person is joined to their ancestors by an unbroken vertical line', problems: problems};
     }
 
-    // The generations on the left are vertically centred with the parents, and the children with their couple.
+    // The couple of every block of ancestors is centred between the couples of its two blocks of ancestors, and the children with their couple.
     function checkCentering(doc) {
         var problems  = [];
         var tolerance = Math.max(4, Number(expectations(doc).tolerance || 0));
-        var left      = doc.querySelector('[data-fb="left"]');
-        var link      = doc.querySelector('[data-fb="chart"] > .wt-chart-horizontal-spacer [data-fb-link]');
-        var root      = link ? doc.querySelector('[data-fb-root="' + link.getAttribute('data-fb-target') + '"]') : null;
 
-        if (left && root) {
-            // Only the couple of this block, not the blocks of ancestors that are inside it.
-            var boxes   = ['husband', 'marriage', 'divorce', 'wife'].reduce(function (list, role) {
-                return list.concat(all(root, '[data-fb-role="' + role + '"]').filter(function (w) { return w.closest('[data-fb="parents"]') === root; }).reduce(function (l, w) { return l.concat(boxesOf(w)); }, []));
-            }, []).map(rect);
-            var parents = unionOf(boxes);
-            var centre  = (rect(left).top + rect(left).bottom) / 2;
-            if (parents && Math.abs(centre - middle(parents)) > tolerance) {
-                problems.push('the people on the left are centred at y=' + round(centre) + ' and their parents at y=' + round(middle(parents)));
+        all(doc, '[data-fb="parents"]').forEach(function (block, n) {
+            var ancestors = all(block, ':scope > .mitalteli-fb-stack > .mitalteli-fb-anc > [data-fb="parents"]');
+            if (ancestors.length !== 2) { return; }
+            var centreOf = function (b) { var boxes = coupleBoxes(b); return boxes.length > 0 ? middle(unionOf(boxes)) : null; };
+            var own = centreOf(block), first = centreOf(ancestors[0]), second = centreOf(ancestors[1]);
+            if (own !== null && first !== null && second !== null && Math.abs(own - (first + second) / 2) > tolerance) {
+                problems.push('the couple of the block #' + (n + 1) + ' of ancestors is at y=' + round(own) + ' and the middle of its two blocks of ancestors at y=' + round((first + second) / 2));
             }
-        }
+        });
 
         var couples  = all(doc, '[data-fb="couple"]');
         var children = all(doc, '[data-fb="children"]');
@@ -281,7 +296,7 @@ $labels = [
             }
         });
 
-        return {id: 'centering', title: 'The generations on the left are centred with the parents, and the children with their couple', problems: problems};
+        return {id: 'centering', title: 'Every couple is centred between its two blocks of ancestors, and the children with their couple', problems: problems};
     }
 
     // Every family has its own couple and its own children, in order.

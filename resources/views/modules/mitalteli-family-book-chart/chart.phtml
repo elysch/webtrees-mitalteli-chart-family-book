@@ -35,8 +35,17 @@ $show_couples = $spouses && $families->isNotEmpty();
 $link_group = 'fbg' . mt_rand(100000, 999999);
 $parents_id = 'fbr' . mt_rand(100000, 999999);
 
-$parents_args = ['generations' => $book_size - 1, 'family' => $individual->childFamilies()->first(), 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug, 'root_id' => $parents_id];
+// CSS anchor names (unique in the page): the couple of the parents of the individual and the cell where the line from the individual's side ends.
+$root_anchor = '--fbxroot' . mt_rand(100000, 999999);
+$link_anchor = '--fblink' . mt_rand(100000, 999999);
+
+$parents_args = ['generations' => $book_size - 1, 'family' => $individual->childFamilies()->first(), 'spouses' => $spouses, 'marriages' => $marriages, 'divorces' => $divorces, 'places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug, 'root_id' => $parents_id, 'anchor_x' => $root_anchor];
 $box_args     = ['places_format' => $places_format, 'extra_images' => $extra_images, 'module_name' => $module_name, 'module' => $module, 'debug' => $debug];
+
+// Vertical piece that joins the line coming from the individual's side (at the middle of the row) with the bracket of the couple of the parents,
+// wherever that couple is (it is centred between its own ancestors, not in the middle of the row). It is drawn between the two centres.
+$join_range = 'min(anchor(' . $link_anchor . ' center), anchor(' . $root_anchor . ' center))';
+$join_line  = '<div class="mitalteli-fb-lv" data-fb-v="1" style="left: anchor(' . $root_anchor . ' left); top: ' . $join_range . '; bottom: ' . $join_range . ';"></div>';
 
 ?>
 
@@ -46,6 +55,9 @@ $box_args     = ['places_format' => $places_format, 'extra_images' => $extra_ima
     <?php else : ?>
     .wt-chart-family-book .wt-chart-box {width:25rem; height:auto; min-height:50px; padding:4px; margin:2px;}
     <?php endif; ?>
+
+    /* The row is the containing block of the line that joins the individual's side with the couple of the parents. */
+    [data-fb="chart"] { position: relative; }
 
     /* One row per family: the children of that family on the left, its couple on the right. The row grows with the parents column. */
     .mitalteli-fb-families { display: grid; grid-template-columns: auto auto; align-content: stretch; }
@@ -90,10 +102,11 @@ $box_args     = ['places_format' => $places_format, 'extra_images' => $extra_ima
             <?= view($module_name . '::modules/mitalteli-family-book-chart/couple', ['individual' => $individual, 'family' => $family, 'position' => $position, 'group' => $link_group, 'marriages' => $marriages, 'divorces' => $divorces] + $box_args) ?>
         <?php endforeach ?>
     </div>
-    <div class="wt-chart-horizontal-spacer">
+    <div class="wt-chart-horizontal-spacer" style="anchor-name: <?= e($link_anchor) ?>;">
         <div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-group="<?= e($link_group) ?>" data-fb-target="<?= e($parents_id) ?>"></div>
     </div>
     <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', $parents_args) ?>
+    <?= $join_line ?>
 </div><!-- aa -->
 <?php else : ?>
 <div class="d-flex wt-chart-family-book" data-fb="chart"><!-- aa -->
@@ -101,10 +114,11 @@ $box_args     = ['places_format' => $places_format, 'extra_images' => $extra_ima
     <div class="align-self-center" data-fb="left" data-fb-role="individual">
         <?= view($module_name . '::chart-box', ['individual' => $individual] + $box_args) ?>
     </div>
-    <div class="wt-chart-horizontal-spacer">
+    <div class="wt-chart-horizontal-spacer" style="anchor-name: <?= e($link_anchor) ?>;">
         <div class="wt-chart-horizontal-line" data-fb-link="1" data-fb-target="<?= e($parents_id) ?>"></div>
     </div>
     <?= view($module_name . '::modules/mitalteli-family-book-chart/parents', $parents_args) ?>
+    <?= $join_line ?>
 </div><!-- aa -->
 <?php endif ?>
 
