@@ -39,7 +39,9 @@ use Fisharebest\Webtrees\Tree;
 
     /* The chart scrolls horizontally, but its own scrollbar is hidden: a sticky proxy scrollbar (below) is shown instead,
        pinned to the bottom of the visible area so it can be reached without scrolling to the end of the chart. */
-    .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book { overflow-x: auto; scrollbar-width: none; }
+    /* display: block: some themes (Rural) make this container a centred flex column; the chart is wider than the container and a centred flex
+       item overflows on both sides, so the left part of the chart is cut off and cannot be reached with the scroll. */
+    .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book { display: block; overflow-x: auto; scrollbar-width: none; }
     .wt-ajax-load.wt-page-content.wt-chart.wt-chart-family-book::-webkit-scrollbar { display: none; }
     /* The bar is drawn with elements of the page (track + thumb) instead of a native scrollbar: browsers with overlay scrollbars
        (Firefox on Windows 11, macOS...) show a native bar only for a moment and very thin, and they cannot be forced to keep it. */
@@ -338,6 +340,7 @@ use Fisharebest\Webtrees\Tree;
 
         <!-- https://www.appnovation.com/blog/how-avoid-your-web-printing-page-being-cut -->
         $(p_div_classes).css("float","none");
+        $(p_div_classes).css("display","block");
         $(p_div_classes).css("overflow","visible");
         $(p_div_classes).css("padding","0");
         $(p_div_classes).css("width","auto");

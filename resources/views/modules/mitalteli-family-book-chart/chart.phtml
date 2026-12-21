@@ -51,13 +51,15 @@ $join_line  = '<div class="mitalteli-fb-lv" data-fb-v="1" style="left: anchor(' 
 
 <style type="text/css">
     <?php if ($extra_images) : ?>
-    .wt-chart-family-book .wt-chart-box {width:26rem; height:auto; min-height:50px; padding:4px; margin:2px;}
+    /* [dir] (the same prefix the themes use) so the size and margins of the boxes are not overridden by themes such as Rural, which sets other margins. */
+    [dir] .wt-chart-family-book .wt-chart-box {width:26rem; height:auto; min-height:50px; padding:4px; margin:2px;}
     <?php else : ?>
-    .wt-chart-family-book .wt-chart-box {width:25rem; height:auto; min-height:50px; padding:4px; margin:2px;}
+    [dir] .wt-chart-family-book .wt-chart-box {width:25rem; height:auto; min-height:50px; padding:4px; margin:2px;}
     <?php endif; ?>
 
     /* The row is the containing block of the line that joins the individual's side with the couple of the parents. */
-    [data-fb="chart"] { position: relative; }
+    /* overflow: visible because the rows carry the class wt-chart-family-book, and some themes (Rural) give that class overflow-y: auto, which would make every row a scroll box that clips its own content. */
+    .wt-chart-family-book[data-fb="chart"] { position: relative; overflow: visible; }
 
     /* One row per family: the children of that family on the left, its couple on the right. The row grows with the parents column. */
     .mitalteli-fb-families { display: grid; grid-template-columns: auto auto; align-content: stretch; }
