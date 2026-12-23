@@ -21,6 +21,20 @@ use Illuminate\Support\Collection;
 
 // The data-fb-* attributes do nothing visually: they are the hooks used by the self-tests of the module settings page.
 
+// Name of the class of the theme in use. Only used to adjust the look in a theme whose own CSS leaves out lines that the other themes have
+// (ArgonLight); the rest of the themes are not affected. Any failure just means "unknown theme".
+$theme_class = '';
+try {
+    if (class_exists(\Fisharebest\Webtrees\Registry::class) && method_exists(\Fisharebest\Webtrees\Registry::class, 'container')) {
+        $theme_class = get_class(\Fisharebest\Webtrees\Registry::container()->get(\Fisharebest\Webtrees\Module\ModuleThemeInterface::class));
+    } elseif (function_exists('app')) {
+        $theme_class = get_class(app(\Fisharebest\Webtrees\Module\ModuleThemeInterface::class));
+    }
+} catch (\Throwable $exception) {
+    $theme_class = '';
+}
+$is_argon_theme = stripos($theme_class, 'ArgonLight') !== false;
+
 // The families (marriages / partnerships) of the individual, in order, and all their children, in the same order.
 // Still needed for the descendant charts rendered at the bottom. (No type hint on purpose: the self-tests use stand-in objects.)
 $families = $individual->spouseFamilies()->values();
@@ -60,6 +74,13 @@ $join_line  = '<div class="mitalteli-fb-lv" data-fb-v="1" style="left: anchor(' 
     /* The row is the containing block of the line that joins the individual's side with the couple of the parents. */
     /* overflow: visible because the rows carry the class wt-chart-family-book, and some themes (Rural) give that class overflow-y: auto, which would make every row a scroll box that clips its own content. */
     .wt-chart-family-book[data-fb="chart"] { position: relative; overflow: visible; }
+    /* The line of the connectors: the one of the theme (--chart-line) or, if the theme does not define it (ArgonLight uses it but never defines it,
+       so every line drawn with it disappears), a plain thin line with the border colour of the theme. */
+    .wt-chart-family-book[data-fb="chart"] { --fb-line: var(--chart-line, solid var(--bs-border-color, #dee2e6) thin); }
+    <?php if ($is_argon_theme) : ?>
+    /* ArgonLight draws the boxes without any border (only a very light shadow). A hairline in the colour of its connectors, as a shadow so the size of the boxes does not change. */
+    [dir] .wt-chart-family-book .wt-chart-box { box-shadow: 0 0 0 1px var(--bs-border-color, #dee2e6), 0 1px 3px #32325d26, 0 1px #00000005; }
+    <?php endif; ?>
 
     /* One row per family: the children of that family on the left, its couple on the right. The row grows with the parents column. */
     .mitalteli-fb-families { display: grid; grid-template-columns: auto auto; align-content: stretch; }
@@ -79,9 +100,9 @@ $join_line  = '<div class="mitalteli-fb-lv" data-fb-v="1" style="left: anchor(' 
     .mitalteli-fb-couple-spouse { grid-column: 1; grid-row: 3; align-self: start; padding-bottom: .75rem; }
     .mitalteli-fb-couple-link-spouse { grid-column: 2; grid-row: 3; }
     /* Vertical connector pieces (the same line webtrees draws between children). */
-    .mitalteli-fb-vseg { border-inline-end: var(--chart-line); }
+    .mitalteli-fb-vseg { border-inline-end: var(--fb-line); }
     .mitalteli-fb-vhalf { display: flex; flex-direction: column; }
-    .mitalteli-fb-vhalf-top { flex: 1 1 0; border-inline-end: var(--chart-line); }
+    .mitalteli-fb-vhalf-top { flex: 1 1 0; border-inline-end: var(--fb-line); }
     .mitalteli-fb-vhalf-bottom { flex: 1 1 0; }
 </style>
 

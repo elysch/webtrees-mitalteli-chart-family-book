@@ -96,11 +96,11 @@ $elbow = static function (string $from, string $to, string $group, string $targe
     .mitalteli-fb-pcouple { display: grid; grid-template-columns: 1rem auto; grid-template-rows: auto auto auto auto; }
     .mitalteli-fb-has-anc > .mitalteli-fb-pcouple { position: absolute; left: 0; margin: 0; align-self: center; }
     .mitalteli-fb-pcouple > .mitalteli-fb-box { align-self: center; }
-    .wt-chart-vertical-parent-marriage, .wt-chart-vertical-parent-divorce { height: 100%; border-left: thin solid gray; border-left: var(--chart-line); }
-    .wt-chart-horizontal-parent-marriage, .wt-chart-horizontal-parent-divorce { height: 50%; border-bottom: var(--chart-line); }
+    .wt-chart-vertical-parent-marriage, .wt-chart-vertical-parent-divorce { height: 100%; border-left: thin solid gray; border-left: var(--fb-line); }
+    .wt-chart-horizontal-parent-marriage, .wt-chart-horizontal-parent-divorce { height: 50%; border-bottom: var(--fb-line); }
     /* Lines to the ancestors (positioned with anchors, see the inline styles). */
-    .mitalteli-fb-ln { position: absolute; height: 0; border-top: thin solid gray; border-top: var(--chart-line); pointer-events: none; }
-    .mitalteli-fb-lv { position: absolute; width: 0; border-left: thin solid gray; border-left: var(--chart-line); pointer-events: none; }
+    .mitalteli-fb-ln { position: absolute; height: 0; border-top: thin solid gray; border-top: var(--fb-line); pointer-events: none; }
+    .mitalteli-fb-lv { position: absolute; width: 0; border-left: thin solid gray; border-left: var(--fb-line); pointer-events: none; }
     /* Browsers without CSS anchor positioning: the couple is simply centred in its block and the lines to the ancestors are left out. */
     @supports not (anchor-name: --a) {
         .mitalteli-fb-has-anc > .mitalteli-fb-pcouple { top: 50% !important; bottom: auto !important; translate: 0 -50%; }

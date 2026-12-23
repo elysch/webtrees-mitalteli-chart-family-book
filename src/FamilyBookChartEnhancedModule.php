@@ -55,7 +55,7 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     public ModuleService $module_service;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '3.0.2';
+    public const CUSTOM_VERSION = '3.0.3';
 
     /**
      * Name of the module of webtrees that draws the "Family book" chart.
