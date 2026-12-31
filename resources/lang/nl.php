@@ -7,7 +7,7 @@
     "Family of %s" => 'Gezin van %s', // resources\views\modules\mitalteli-family-book-chart\chart.phtml
     #"Individual" => 'Persoon', // resources\views\modules\mitalteli-family-book-chart\page.phtml - Already included in webtrees translations
     "Generations" => 'Generaties', // resources\views\modules\mitalteli-family-book-chart\page.phtml
-    "Descendant generations" => 'Afstammingsgeneraties', // resources\views\modules\mitalteli-family-book-chart\page.phtml
+    "Descendant generations" => 'Generaties nakomelingen', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     "Places format" => 'Plaatsnaamformaat', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     #"Spouses" => 'Partners', // resources\views\modules\mitalteli-family-book-chart\page.phtml - Already included in webtrees translations
     "Show spouses" => 'Toon partners', // resources\views\modules\mitalteli-family-book-chart\page.phtml
@@ -132,10 +132,10 @@
     'Only one generation' => 'Slechts één generatie',
     'The book shows one generation: the parents are drawn but not their ancestors.' => 'Het boek toont één generatie: de ouders worden getekend, maar niet hun voorouders.',
     'Children with their own children' => 'Kinderen met eigen kinderen',
-    'Several generations of descendants on the left: no box overlaps another one.' => 'Meerdere generaties afstammelingen links: geen enkel vak overlapt een ander.',
+    'Several generations of descendants on the left: no box overlaps another one.' => 'Meerdere generaties nakomelingen links: geen enkel vak overlapt een ander.',
 
     // Option to disable the Family book chart of webtrees
-    'It does the same as unchecking the module in the modules list (Control panel / Modules / Charts): the chart of webtrees is removed from the <b>Charts</b> menus, so they show this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.' => 'Dit doet hetzelfde als de module uitvinken in de modulelijst (Configuratiescherm / Modules / Diagrammen): het diagram van webtrees verdwijnt uit de menu’s <b>Diagrammen</b>, zodat die dit diagram tonen in plaats van beide. Vink het uit om het diagram van webtrees en dit diagram tegelijk te tonen.',
+    'It does the same as unchecking the module in the modules list (Control panel / Modules / Charts): the chart of webtrees is removed from the <b>Charts</b> menus, so they show this chart instead of both. Untick it to show the chart of webtrees and this one at the same time.' => 'Dit doet hetzelfde als de module uitvinken in de modulelijst (Controlepaneel / Modules / Diagrammen): het diagram van webtrees verdwijnt uit de menu’s <b>Diagrammen</b>, zodat die dit diagram tonen in plaats van beide. Vink het uit om het diagram van webtrees en dit diagram tegelijk te tonen.',
     'Disable the webtrees built-in "Family book" chart' => 'Het in webtrees ingebouwde diagram "Familieboek" uitschakelen',
     'The webtrees built-in "Family book" chart was not found.' => 'Het in webtrees ingebouwde diagram "Familieboek" is niet gevonden.',
     'The state of the webtrees "Family book" chart could not be changed.' => 'De status van het webtrees-diagram "Familieboek" kon niet worden gewijzigd.',
