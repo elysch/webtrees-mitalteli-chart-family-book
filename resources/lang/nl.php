@@ -35,6 +35,7 @@
     "Enhanced family book" => 'Familieboek (verbeterd)', // FamilyBookChartEnhancedModule.php - function title()
     "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Een diagram van iemands voorouders en nakomelingen, als een familieboek (aangevuld met huwelijken, afbeeldingen en meer).', // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => 'Verbeterd familieboek van %s', // FamilyBookChartEnhancedModule.php - function chartTitle()
+    "Unchanged place name" => 'Onveranderde plaatsnaam', // FamilyBookChartEnhancedModule.php
     "Full place name" => 'Volledige plaatsnaam', // FamilyBookChartEnhancedModule.php
     "City only" => 'Alleen plaats',   // FamilyBookChartEnhancedModule.php
     "City and country" => 'Plaats en land',   // FamilyBookChartEnhancedModule.php
@@ -43,7 +44,7 @@
 
     // Settings page, self-tests and loading animation
     'This can take a while with many generations.' => 'Dit kan even duren bij veel generaties.',
-    'Settings of the enhanced family book chart' => 'Instellingen van het verbeterde familieboekdiagram',
+    '%1$s Settings of the enhanced family book chart' => '%1$s Instellingen van het verbeterde familieboekdiagram',
     'Building the chart…' => 'Diagram wordt opgebouwd…',
     'Preparing the report…' => 'Rapport wordt voorbereid…',
     'Charts menu' => 'Diagrammenmenu',
@@ -80,8 +81,10 @@
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Een opzettelijk kapotte tekening moet door de controle van de verbindingslijnen als mislukt worden gemeld.',
     'The tests detect a line that goes past its junction' => 'De tests detecteren een lijn die voorbij zijn aansluiting doorloopt',
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Een verticale lijn die doorloopt voorbij de lijn die hij verbindt, moet door de controle van de verbindingslijnen als mislukt worden gemeld.',
-    'Self-tests of the chart layout' => 'Zelftests van de diagramindeling',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
     'Settings: values when nothing has been saved' => 'Instellingen: waarden wanneer er niets is opgeslagen',
+    'I18N and PLAC format handling' => 'Verwerking van I18N- en PLAC-indelingen',
+    'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Geldige sprintf-indelingen, onveilige PLAC-waarden en meervoudsstrings worden veilig verwerkt.',
     'The debug level is hidden and the options of the chart have their usual values.' => 'Het foutopsporingsniveau is verborgen en de opties van het diagram hebben hun gebruikelijke waarden.',
     'Settings: valid values are kept' => 'Instellingen: geldige waarden blijven behouden',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Elke toegestane waarde van elke optie wordt geaccepteerd, inclusief de grenzen van de bereiken.',
@@ -143,5 +146,15 @@
     'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => 'De optie schrijft dezelfde status als het selectievakje van de modulelijst: "disabled" als het is aangevinkt en "enabled" als het niet is aangevinkt.',
     'Settings: the webtrees "Family book" chart can be found' => 'Instellingen: het webtrees-diagram "Familieboek" kan worden gevonden',
     'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => 'De optie heeft de webtrees-module family_book_chart nodig. Hier wordt de status alleen gelezen, nooit gewijzigd.',
+    'Places: country written with its full name' => 'Plaatsen: land met volledige naam',
+    'Places: country written as a 2 letter code' => 'Plaatsen: land als 2-lettercode',
+    'Places: country written as a 3 letter code' => 'Plaatsen: land als 3-lettercode',
+    'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'Het land wordt correct getoond als volledige naam, 2-lettercode en 3-lettercode.',
+    'Places: a country that is not recognised' => 'Plaatsen: niet herkend land',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Een land dat niet in de lijsten staat, wordt precies zoals ontvangen getoond.',
+    'Places: full place and city only' => 'Plaatsen: volledige plaats en alleen stad',
+    'The full place is never changed and the city only option shows the first part.' => 'De volledige plaats wordt nooit gewijzigd en de optie alleen stad toont het eerste deel.',
+    'Places: unusual ways of writing a place' => 'Plaatsen: ongebruikelijke schrijfwijzen',
+    'Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.' => 'Spaties, hoofdletters, accenten, een land alleen en HTML van webtrees worden verwerkt.',
 ];
 ?>

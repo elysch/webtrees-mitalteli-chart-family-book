@@ -55,7 +55,7 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     public ModuleService $module_service;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '3.0.3';
+    public const CUSTOM_VERSION = '3.0.4';
 
     /**
      * Name of the module of webtrees that draws the "Family book" chart.
@@ -97,17 +97,18 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     protected const MAXIMUM_GENERATIONS = 10;
 
     // PLAC format
-    // https://github.com/Neriderc/GVExport/blob/main/app/Settings.php#L50
-    const OPTION_FULL_PLACE_NAME = 0;
-    const OPTION_CITY_ONLY = 5;
-    const OPTION_CITY_AND_COUNTRY = 10;
-    const OPTION_2_LETTER_ISO = 20;
-    const OPTION_3_LETTER_ISO = 30;
+    // https://github.com/Neriderc/GVExport/blob/main/app/Settings.php#L50 but added OPTION_UNCHANGED_PLACE_NAME option that doeas what OPTION_FULL_PLACE_NAME does in GVExport, but without changing the place name at all (the full place name is kept as it is in the GEDCOM).
+    const OPTION_UNCHANGED_PLACE_NAME = 0;
+    const OPTION_FULL_PLACE_NAME = 5;
+    const OPTION_CITY_ONLY = 10;
+    const OPTION_CITY_AND_COUNTRY = 20;
+    const OPTION_2_LETTER_ISO = 30;
+    const OPTION_3_LETTER_ISO = 40;
 
     // Defaults
     public const    DEFAULT_GENERATIONS            = '3';
     public const    DEFAULT_DESCENDANT_GENERATIONS = '8';
-    public const    DEFAULT_PLACES_FORMAT          = self::OPTION_FULL_PLACE_NAME;
+    public const    DEFAULT_PLACES_FORMAT          = self::OPTION_UNCHANGED_PLACE_NAME;
 
     // DEBUG
     public const DEBUG_OPTION_NO_DEBUG = 0;
@@ -319,121 +320,14 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
         return $urlTmp;
     }
 
-    /**
-     * Returns an abbreviated version of the PLAC string.
-     * Taken from https://github.com/Neriderc/GVExport/blob/f5737ad66e5a7669cd4bd50d9efffb9e7ee1aa83/app/Dot.php#L1519 and modified variable names, arguments and removed $settings
-     *
-     * @param	string $place_long Place string in long format (Town,County,State/Region,Country)
-     * @return	string	The abbreviated place name
-     */
-    public static function getAbbreviatedPlace(string $place_long, int $place_format): string
-    {
-        // If chose no abbreviating, then return string untouched
-        if ($place_format == self::OPTION_FULL_PLACE_NAME) {
-            return $place_long;
-        }
-
-        $htmlBefore = '';
-        $htmlAfter = '';
-        if ( preg_match('@^(<[^>]+?>)(.*)(</[^>]+?>)$@', $place_long, $matches) ) {
-            $htmlBefore = $matches[1];
-            $place_long = $matches[2];
-            $htmlAfter = $matches[3];
-        }
-        
-        // Cut the place name up into pieces using the commas
-        $place_chunks = explode(",", $place_long);
-        $place = "";
-        $chunk_count = count($place_chunks);
-        $abbreviating_country = !($chunk_count == 1 && ($place_format == self::OPTION_2_LETTER_ISO || $place_format == self::OPTION_3_LETTER_ISO));
-
-        // Add city to our return string
-        if (!empty($place_chunks[0]) && $abbreviating_country) {
-            $place .= trim($place_chunks[0]);
-
-            if ($place_format == self::OPTION_CITY_ONLY) {
-                return $htmlBefore . $place . $htmlAfter;
-            }
-        }
-
-        // Chose to keep just the first and last sections
-        if ($place_format == self::OPTION_CITY_AND_COUNTRY) {
-            if (!empty($place_chunks[$chunk_count - 1]) && ($chunk_count > 1)) {
-                if (!empty($place)) {
-                    $place .= ", ";
-                }
-                $place .= trim($place_chunks[$chunk_count - 1]);
-                return $htmlBefore . $place . $htmlAfter;
-            }
-        }
-
-        /* Otherwise, we have chosen one of the ISO code options */
-        switch ($place_format) {
-            case self::OPTION_2_LETTER_ISO:
-                $code = "iso2";
-                break;
-            case self::OPTION_3_LETTER_ISO:
-                $code = "iso3";
-                break;
-            default:
-                return $htmlBefore . $place_long . $htmlAfter;
-        }
-
-        /* It's possible the place name string was blank, meaning our return variable is
-               still blank. We don't want to add a comma if that's the case. */
-        if (!empty($place) && !empty($place_chunks[$chunk_count - 1]) && ($chunk_count > 1)) {
-            $place .= ", ";
-        }
-
-        $countries = self::loadCountryDataFile($code);
-
-        /* Look up our country in the array of country names.
-           It must be an exact match, or it won't be abbreviated to the country code. */
-        if (isset($countries[strip_tags(strtolower(trim($place_chunks[$chunk_count - 1])))])) {
-            $place .= $countries[strip_tags(strtolower(trim($place_chunks[$chunk_count - 1])))];
-        } else {
-            // We didn't find country in the abbreviation list, so just add the full country name
-            if (!empty($place_chunks[$chunk_count - 1])) {
-                $place .= trim($place_chunks[$chunk_count - 1]);
-            }
-        }
-        return $htmlBefore . $place . $htmlAfter;
-    }
-
-    /**
-     * Loads country data from JSON file
-     * https://github.com/Neriderc/GVExport/blob/main/app/Settings.php
-     * Data comes from https://github.com/stefangabos/world_countries
-     *
-     * @param $type
-     * @return array|false
-     */
-    private static function loadCountryDataFile($type) {
-        switch ($type) {
-            case 'iso2':
-                $string = file_get_contents(dirname(__FILE__) . "/../resources/data/CountryRegionCodes2Char.json");
-                break;
-            case 'iso3':
-                $string = file_get_contents(dirname(__FILE__) . "/../resources/data/CountryRegionCodes3Char.json");
-                break;
-            default:
-                return false;
-        }
-        $json = json_decode($string, true);
-        $countries = [];
-        foreach ($json as $row => $value) {
-            $countries[strtolower($row)] = strtoupper($value);
-        }
-        return $countries;
-    }
-
     public function abbrPlacesOptions() {
         return [
-            self::OPTION_FULL_PLACE_NAME  => I18N::translate("Full place name"), 
-            self::OPTION_CITY_ONLY        => I18N::translate("City only"),  
-            self::OPTION_CITY_AND_COUNTRY => I18N::translate("City and country"),  
-            self::OPTION_2_LETTER_ISO     => I18N::translate("City and 2 letter ISO country code"), 
-            self::OPTION_3_LETTER_ISO     => I18N::translate("City and 3 letter ISO country code"),
+            self::OPTION_UNCHANGED_PLACE_NAME  => I18N::translate("Unchanged place name"), 
+            self::OPTION_FULL_PLACE_NAME       => I18N::translate("Full place name"), 
+            self::OPTION_CITY_ONLY             => I18N::translate("City only"),  
+            self::OPTION_CITY_AND_COUNTRY      => I18N::translate("City and country"),  
+            self::OPTION_2_LETTER_ISO          => I18N::translate("City and 2 letter ISO country code"), 
+            self::OPTION_3_LETTER_ISO          => I18N::translate("City and 3 letter ISO country code"),
         ];
     }
 
@@ -851,7 +745,7 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
             'show_debug_level'      => $flag($raw['show_debug_level'] ?? null, false),
             'book_size'             => $int($raw['book_size'] ?? null, (int) self::DEFAULT_GENERATIONS, range(self::MINIMUM_BOOK_SIZE, self::MAXIMUM_BOOK_SIZE)),
             'generations'           => $int($raw['generations'] ?? null, (int) self::DEFAULT_DESCENDANT_GENERATIONS, range(self::MINIMUM_GENERATIONS, self::MAXIMUM_GENERATIONS)),
-            'places_format'         => $int($raw['places_format'] ?? null, self::DEFAULT_PLACES_FORMAT, [self::OPTION_FULL_PLACE_NAME, self::OPTION_CITY_ONLY, self::OPTION_CITY_AND_COUNTRY, self::OPTION_2_LETTER_ISO, self::OPTION_3_LETTER_ISO]),
+            'places_format'         => $int($raw['places_format'] ?? null, self::DEFAULT_PLACES_FORMAT, [self::OPTION_UNCHANGED_PLACE_NAME, self::OPTION_FULL_PLACE_NAME, self::OPTION_CITY_ONLY, self::OPTION_CITY_AND_COUNTRY, self::OPTION_2_LETTER_ISO, self::OPTION_3_LETTER_ISO]),
             'spouses'               => $flag($raw['spouses'] ?? null, self::DEFAULT_PARAMETERS['spouses']),
             'marriages'             => $flag($raw['marriages'] ?? null, self::DEFAULT_PARAMETERS['marriages']),
             'divorces'              => $flag($raw['divorces'] ?? null, self::DEFAULT_PARAMETERS['divorces']),
@@ -1001,6 +895,50 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     }
 
     /**
+     * The links of the breadcrumbs of the pages of the settings: Control panel > Modules > (links in $between) > the current page.
+     * The two pages of the administration are handled by other classes in webtrees 2.3 than in 2.0 to 2.2, so the one that exists is used;
+     * if none of them exists those two links are left out and the breadcrumbs only show the pages of the module.
+     *
+     * @param array<string,string> $between URL => label of the pages of the module that lead to the current one
+     * @param string               $current Label of the current page
+     *
+     * @return array<string|int,string> The format of the view "components/breadcrumbs": URL => label, and the current page without URL
+     */
+    private function adminBreadcrumbs(array $between, string $current): array
+    {
+        $links = [];
+
+        $pages = [
+            [
+                [\Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel::class, \Fisharebest\Webtrees\Http\Controllers\ControlPanel::class],
+                I18N::translate('Control panel'),
+            ],
+            [
+                [\Fisharebest\Webtrees\Http\RequestHandlers\ModulesAllPage::class, \Fisharebest\Webtrees\Http\Controllers\ModulesAll::class],
+                I18N::translate('Modules'),
+            ],
+        ];
+
+        foreach ($pages as [$candidates, $label]) {
+            foreach ($candidates as $class) {
+                if (class_exists($class)) {
+                    $links[route($class)] = $label;
+                    break;
+                }
+            }
+        }
+
+        foreach ($between as $url => $label) {
+            $links[$url] = $label;
+        }
+
+        // Without a URL: the page that is shown.
+        $links[] = $current;
+
+        return $links;
+    }
+
+    /**
      * The main settings page of the module (administrators only: the name of the action contains "Admin").
      *
      * @param ServerRequestInterface $request
@@ -1011,8 +949,11 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
     {
         $this->layout = 'layouts/administration';
 
+        $title = I18N::translate('%1$s Settings of the enhanced family book chart', self::TITLE_PREFIX);
+
         return $this->viewResponse($this->name() . '::admin/settings', [
-            'title'               => I18N::translate('Settings of the enhanced family book chart'),
+            'title'               => $title,
+            'breadcrumbs'         => $this->adminBreadcrumbs([], $title),
             'settings'            => $this->settings(),
             'core_found'          => $this->coreFamilyBookState()['found'],
             'disable_core_family_book' => !$this->coreFamilyBookState()['enabled'],
@@ -1095,8 +1036,12 @@ class EnhancedFamilyBookChartModule extends AbstractModule implements ModuleChar
 
         $this->layout = 'layouts/administration';
 
+        $titleModule = I18N::translate('%1$s Settings of the enhanced family book chart', self::TITLE_PREFIX);
+        $title = I18N::translate('%1$s Self-tests of the enhanced family book chart layout', self::TITLE_PREFIX);
+
         return $this->viewResponse($this->name() . '::admin/tests', [
-            'title'          => I18N::translate('Self-tests of the chart layout'),
+            'title'          => $title,
+            'breadcrumbs'    => $this->adminBreadcrumbs([$this->getConfigLink() => $titleModule], $title),
             'cases'          => SelfTestCases::list(),
             'setting_cases'  => SelfTestCases::settingsList(),
             'fixture_url'    => $this->adminActionUrl('AdminFixture', ['case' => '__CASE__']),

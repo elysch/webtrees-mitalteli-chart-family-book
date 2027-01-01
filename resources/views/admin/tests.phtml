@@ -8,6 +8,7 @@ use Fisharebest\Webtrees\I18N;
  * Settings page of the module: self-tests of the chart layout. They can be run all together or one by one.
  *
  * @var string                                          $title
+ * @var array<string|int,string>                         $breadcrumbs  Links of the breadcrumbs (URL => label; the current page without URL)
  * @var array<int,array{id:string,title:string,description:string}> $cases
  * @var array<int,array{id:string,title:string,description:string}> $setting_cases
  * @var string                                          $fixture_url  URL of a test page, with __CASE__ where the id of the case goes
@@ -42,6 +43,8 @@ $labels = [
     #fb-running { display: none; }
     .fb-frame { position: fixed; left: -20000px; top: 0; width: 4400px; height: 2600px; border: 0; visibility: hidden; }
 </style>
+
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
 
 <h1><?= e($title) ?></h1>
 

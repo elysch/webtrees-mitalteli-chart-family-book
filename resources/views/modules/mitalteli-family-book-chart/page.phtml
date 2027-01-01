@@ -26,6 +26,7 @@ use Fisharebest\Webtrees\Tree;
  * @var Tree       $tree
  */
 
+    use Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\Util;
 ?>
 <style id="fbk_tools_1">
     /* Visibility: hidden is used so that the image retains its position when displayed. Display: none adds an unnecessary and undesirable line break. */
@@ -88,7 +89,7 @@ use Fisharebest\Webtrees\Tree;
     $file_title = html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $file_title = preg_replace('/^[\s\x{26EE}]+/u', '', $file_title) ?? $file_title;
     $file_title = preg_replace('~[\x00-\x1F\\\\/:*?"<>|]+~u', ' ', $file_title) ?? $file_title;
-    $file_title = trim($file_title);
+    $file_title = Util::trimUtf8($file_title);
 ?>
     // Name of the downloaded files (HTML, PDF) and title suggested as the file name when printing: "<chart title>-YYYY-MM-DD_HH-MM".
     const FB_FILE_TITLE = <?= json_encode($file_title, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
@@ -988,10 +989,10 @@ function applyStyle(el) {
             allImagesTESTList.forEach(function (imgTEST, indexTEST, arTEST) {
                 if(typeof imgTEST !== 'undefiend' && typeof imgTEST.src !== 'undefined' ) {
                     if (testtest < 5) {
-                        alert("TEST: IMAGEN: [" + indexTEST + ": " + imgTEST.alt + " | " + imgTEST.src + "]");
+                        alert("TEST: IMAGE: [" + indexTEST + ": " + imgTEST.alt + " | " + imgTEST.src + "]");
                     }
                     if (!imgTEST.src.startsWith("data") && !imgTEST.src.startsWith("about")) {
-                        alert("TEST: hay imágenes con url's todavia, no se reemplazaron todas por data: [" + indexTEST + ": " + imgTEST.alt + " | " + imgTEST.src + "]");
+                        alert("TEST: some images still have URLs, not all of them were replaced with data: [" + indexTEST + ": " + imgTEST.alt + " | " + imgTEST.src + "]");
                         throw BreakException;
                     }
                     testtest = testtest + 1;
@@ -1000,7 +1001,7 @@ function applyStyle(el) {
         } catch (e) {
           if (e !== BreakException) throw e;
         }
-        alert("TEST: terminó la validación de imágenes todavía con URL en vez de data");
+        alert("TEST: finished validating images that still have a URL instead of data");
     } /* TEST EMBEDED IMAGES */
 
     // Listen when any key (or combination) is pressed
@@ -1025,7 +1026,7 @@ function applyStyle(el) {
 <h2 class="wt-page-title">
     <?= $title ?>
     <?php if ($config_url !== '') : ?>
-        <a href="<?= e($config_url) ?>" class="wt-page-title-settings d-print-none" id="fb-settings-link" style="font-size: .6em; text-decoration: none;" title="<?= e(I18N::translate('Settings of the enhanced family book chart')) ?>" aria-label="<?= e(I18N::translate('Settings of the enhanced family book chart')) ?>">
+        <a href="<?= e($config_url) ?>" class="wt-page-title-settings d-print-none" id="fb-settings-link" style="font-size: .6em; text-decoration: none;" title="<?= e(Util::trimUtf8(I18N::translate('%1$s Settings of the enhanced family book chart',''))) ?>" aria-label="<?= e(Util::trimUtf8(I18N::translate('%1$s Settings of the enhanced family book chart', ''))) ?>">
             <?= view('icons/preferences') ?>
         </a>
     <?php endif ?>

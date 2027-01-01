@@ -35,6 +35,7 @@
     "Enhanced family book" => 'Familienbuch (erweitert)', // FamilyBookChartEnhancedModule.php - function title()
     "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Diagramm für die Vorfahren und Nachkommen einer Person als Familienbuch (erweitert um Heiraten, Bilder und mehr).', // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => 'Erweitertes Familienbuch für %s', // FamilyBookChartEnhancedModule.php - function chartTitle()
+    "Unchanged place name" => 'Unveränderte Ortsname', // FamilyBookChartEnhancedModule.php
     "Full place name" => 'vollständiger Ortsname', // FamilyBookChartEnhancedModule.php
     "City only" => "nur Ort",   // FamilyBookChartEnhancedModule.php
     "City and country" => "Ort und Land",   // FamilyBookChartEnhancedModule.php
@@ -43,7 +44,7 @@
 
     // Settings page, self-tests and loading animation
     'This can take a while with many generations.' => 'Das kann bei vielen Generationen etwas dauern.',
-    'Settings of the enhanced family book chart' => 'Einstellungen des erweiterten Familienbuch-Diagramms',
+    '%1$s Settings of the enhanced family book chart' => '%1$s Einstellungen des erweiterten Familienbuch-Diagramms',
     'Building the chart…' => 'Diagramm wird erstellt …',
     'Preparing the report…' => 'Bericht wird vorbereitet …',
     'Charts menu' => 'Diagramm-Menü',
@@ -80,8 +81,10 @@
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Eine absichtlich fehlerhafte Zeichnung muss von der Prüfung der Verbindungslinien als fehlgeschlagen gemeldet werden.',
     'The tests detect a line that goes past its junction' => 'Die Tests erkennen eine Linie, die über ihren Anschlusspunkt hinausgeht',
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Eine senkrechte Linie, die über die Linie hinausgeht, die sie verbindet, muss von der Prüfung der Verbindungslinien als fehlgeschlagen gemeldet werden.',
-    'Self-tests of the chart layout' => 'Selbsttests des Diagrammlayouts',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
     'Settings: values when nothing has been saved' => 'Einstellungen: Werte, wenn nichts gespeichert wurde',
+    'I18N and PLAC format handling' => 'Verarbeitung von I18N- und PLAC-Formaten',
+    'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Gültige sprintf-Formate, unsichere PLAC-Werte und Pluralzeichenfolgen werden sicher verarbeitet.',
     'The debug level is hidden and the options of the chart have their usual values.' => 'Die Debug-Stufe ist ausgeblendet und die Diagrammoptionen haben ihre üblichen Werte.',
     'Settings: valid values are kept' => 'Einstellungen: gültige Werte bleiben erhalten',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Jeder erlaubte Wert jeder Option wird akzeptiert, einschließlich der Bereichsgrenzen.',
@@ -143,5 +146,15 @@
     'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => 'Die Option schreibt denselben Status wie das Kontrollkästchen der Modulliste: „disabled“, wenn sie angekreuzt ist, und „enabled“, wenn nicht.',
     'Settings: the webtrees "Family book" chart can be found' => 'Einstellungen: das webtrees-Diagramm „Familienbuch“ wird gefunden',
     'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => 'Die Option benötigt das webtrees-Modul family_book_chart. Hier wird sein Zustand nur gelesen, nie geändert.',
+    'Places: country written with its full name' => 'Orte: Land mit vollständigem Namen',
+    'Places: country written as a 2 letter code' => 'Orte: Land als 2-Buchstaben-Code',
+    'Places: country written as a 3 letter code' => 'Orte: Land als 3-Buchstaben-Code',
+    'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'Das Land wird korrekt als vollständiger Name, 2-Buchstaben-Code und 3-Buchstaben-Code angezeigt.',
+    'Places: a country that is not recognised' => 'Orte: nicht erkanntes Land',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Ein Land, das nicht in den Listen steht, wird genau wie empfangen angezeigt.',
+    'Places: full place and city only' => 'Orte: vollständiger Ort und nur Stadt',
+    'The full place is never changed and the city only option shows the first part.' => 'Der vollständige Ort wird nie geändert und die Option „nur Stadt“ zeigt den ersten Teil.',
+    'Places: unusual ways of writing a place' => 'Orte: ungewöhnliche Schreibweisen eines Ortes',
+    'Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.' => 'Leerzeichen, Großbuchstaben, Akzente, ein Land allein und HTML von webtrees werden verarbeitet.',
 ];
 ?>

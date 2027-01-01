@@ -35,6 +35,7 @@
     "Enhanced family book" => 'Llibre de família millorat', // FamilyBookChartEnhancedModule.php - function title()
     "A chart of an individuals ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => "Un gràfic genealògic dels avantpassats i descendents d'una persona, en forma de llibre de família (complementat amb matrimonis, imatges i molt més).", // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => "Llibre de família millorat de %s", // FamilyBookChartEnhancedModule.php - function chartTitle()
+    "Unchanged place name" => 'Nom del topònim sense modificar', // FamilyBookChartEnhancedModule.php
     "Full place name" => 'Nom complet del topònim', // FamilyBookChartEnhancedModule.php
     "City only" => "Només la ciutat", // FamilyBookChartEnhancedModule.php
     "City and country" => "Ciutat i país", // FamilyBookChartEnhancedModule.php
@@ -43,7 +44,7 @@
 
     // Settings page, self-tests and loading animation
     'This can take a while with many generations.' => 'Això pot trigar una estona quan hi ha moltes generacions.', // 
-	'Settings of the enhanced family book chart' => 'Configuració del gràfic «Llibre de família millorat»',
+	'%1$s Settings of the enhanced family book chart' => '%1$s Configuració del gràfic «Llibre de família millorat»',
     'Building the chart…' => 'Generant el gràfic…', 
     'Preparing the report…' => "Preparant l'informe…",
     'Charts menu' => 'Menú de gràfics',
@@ -80,8 +81,10 @@
     'A deliberately broken drawing must be reported as failed by the connector check.' => "Un dibuix trencat a propòsit s'ha de marcar com a fallit per la comprovació dels connectors.",
     'The tests detect a line that goes past its junction' => "Les proves detecten una línia que passa de la seva unió",
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => "Una línia vertical que continua més enllà de la línia a la qual s'uneix s'ha de marcar com a fallida per la verificació de connectors.",
-    'Self-tests of the chart layout' => 'Proves automàtiques del disseny del gràfic',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
     'Settings: values when nothing has been saved' => "Configuració: valors quan no s'ha desat res",
+    'I18N and PLAC format handling' => 'Gestió dels formats I18N i PLAC',
+    'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Els formats sprintf vàlids, els valors PLAC no segurs i les cadenes plurals es gestionen de manera segura.',
     'The debug level is hidden and the options of the chart have their usual values.' => 'El nivell de depuració està ocult i les opcions del gràfic tenen els seus valors habituals.',
     'Settings: valid values are kept' => 'Configuració: els valors vàlids es conserven',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => "Tots els valors permesos de cada opció s'accepten, inclosos els límits dels intervals.",
@@ -143,5 +146,15 @@
     'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => "L'opció escriu el mateix estat que la casella de la llista de mòduls: «disabled» quan està marcada i «enabled» quan no ho està.",
     'Settings: the webtrees "Family book" chart can be found' => 'Configuració: el gràfic «Llibre de família» de webtrees es pot trobar',
     'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => "L'opció necessita el mòdul de webtrees anomenat family_book_chart. Aquí només se'n consulta l'estat, sense modificar-lo.",
-      ];
+    'Places: country written with its full name' => 'Llocs: país escrit amb el nom complet',
+    'Places: country written as a 2 letter code' => 'Llocs: país escrit com a codi de 2 lletres',
+    'Places: country written as a 3 letter code' => 'Llocs: país escrit com a codi de 3 lletres',
+    'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'El país es mostra correctament com a nom complet, codi de 2 lletres i codi de 3 lletres.',
+    'Places: a country that is not recognised' => 'Llocs: país no reconegut',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Un país que no és a les llistes es mostra exactament com s’ha rebut.',
+    'Places: full place and city only' => 'Llocs: lloc complet i només ciutat',
+    'The full place is never changed and the city only option shows the first part.' => 'El lloc complet no es canvia mai i l’opció de només ciutat mostra la primera part.',
+    'Places: unusual ways of writing a place' => 'Llocs: maneres poc habituals d’escriure un lloc',
+    'Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.' => 'Es gestionen els espais, les majúscules, els accents, un país sol i l’HTML de webtrees.',
+];
       ?>

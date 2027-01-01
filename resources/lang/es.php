@@ -35,6 +35,7 @@
     "Enhanced family book" => 'Libro familiar mejorado', // FamilyBookChartEnhancedModule.php - function title()
     "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Un diagrama de los antepasados y descendientes de un individuo, como un libro familiar (mejorado con matrimonios, imágenes y más).', // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => 'Libro familiar mejorado de %s', // FamilyBookChartEnhancedModule.php - function chartTitle()
+    "Unchanged place name" => 'Lugar completo no modificado', // FamilyBookChartEnhancedModule.php
     "Full place name" => 'Lugar completo', // FamilyBookChartEnhancedModule.php
     "City only" => "Ciudad solamente",   // FamilyBookChartEnhancedModule.php
     "City and country" => "Ciudad y país",   // FamilyBookChartEnhancedModule.php
@@ -69,7 +70,7 @@
     'A deliberately broken drawing must be reported as failed by the couple check.' => 'Un dibujo roto a propósito debe ser reportado como fallido por la verificación de parejas.',
     'The tests detect a broken vertical line' => 'Las pruebas detectan una línea vertical cortada',
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Un dibujo roto a propósito debe ser reportado como fallido por la verificación de conectores.',
-    'Self-tests of the chart layout' => 'Pruebas automáticas del diseño del diagrama',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
     'Person without partners' => 'Persona sin parejas',
     'The person is drawn alone and the line goes straight to the parents.' => 'La persona se dibuja sola y la línea va directo a los padres.',
     'Spouses hidden' => 'Cónyuges ocultos',
@@ -117,7 +118,7 @@
 
 
     // Settings page and extra self-tests
-    'Settings of the enhanced family book chart' => 'Configuración del diagrama «Libro familiar mejorado»',
+    '%1$s Settings of the enhanced family book chart' => '%1$s Configuración del diagrama «Libro familiar mejorado»',
     'Back to the settings' => 'Volver a la configuración',
     'The tests detect a line that goes past its junction' => 'Las pruebas detectan una línea que pasa de su unión',
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Una línea vertical que continúa más allá de la línea que une debe ser reportada como fallida por la verificación de conectores.',
@@ -132,6 +133,8 @@
     'The self-tests draw the chart for many edge cases and check the result. They do not use or change the data of any family tree.' => 'Las pruebas automáticas dibujan el reporte para muchos casos borde y revisan el resultado. No usan ni modifican los datos de ningún árbol genealógico.',
     'Show the list of self-tests' => 'Ver la lista de pruebas unitarias',
     'Settings: values when nothing has been saved' => 'Configuración: valores cuando no se ha guardado nada',
+    'I18N and PLAC format handling' => 'Manejo de formatos I18N y PLAC',
+    'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Los formatos sprintf válidos, los valores PLAC no seguros y las cadenas plurales se manejan de forma segura.',
     'The debug level is hidden and the options of the chart have their usual values.' => 'El nivel de debug está oculto y las opciones del diagrama tienen sus valores habituales.',
     'Settings: valid values are kept' => 'Configuración: los valores válidos se conservan',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Todos los valores permitidos de cada opción se aceptan, incluidos los límites de los rangos.',
@@ -150,5 +153,15 @@
     'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => 'La opción escribe el mismo estado que la casilla de la lista de módulos: «disabled» cuando está marcada y «enabled» cuando no lo está.',
     'Settings: the webtrees "Family book" chart can be found' => 'Configuración: el diagrama «Libro familiar» de webtrees se puede encontrar',
     'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => 'La opción necesita el módulo de webtrees llamado family_book_chart. Aquí su estado solo se lee, nunca se cambia.',
+    'Places: country written with its full name' => 'Lugares: país escrito con su nombre completo',
+    'Places: country written as a 2 letter code' => 'Lugares: país escrito como código de 2 letras',
+    'Places: country written as a 3 letter code' => 'Lugares: país escrito como código de 3 letras',
+    'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'El país se muestra correctamente como nombre completo, código de 2 letras y código de 3 letras.',
+    'Places: a country that is not recognised' => 'Lugares: país no reconocido',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Un país que no está en las listas se muestra exactamente como se recibió.',
+    'Places: full place and city only' => 'Lugares: lugar completo y solo ciudad',
+    'The full place is never changed and the city only option shows the first part.' => 'El lugar completo nunca se cambia y la opción de solo ciudad muestra la primera parte.',
+    'Places: unusual ways of writing a place' => 'Lugares: formas poco comunes de escribir un lugar',
+    'Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.' => 'Se manejan espacios, mayúsculas, acentos, un país solo y el HTML de webtrees.',
 ];
 ?>

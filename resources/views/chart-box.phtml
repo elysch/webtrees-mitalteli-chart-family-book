@@ -14,6 +14,7 @@ use Fisharebest\Webtrees\Services\FactSortService;
 use Fisharebest\Webtrees\Services\ModuleService;
 use Illuminate\Support\Collection;
 use Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\EnhancedFamilyBookChartModule;
+use Mitalteli\Webtrees\Chart\EnhancedFamilyBookChart\Util;
 
 /**
  * @var Individual|null   $individual
@@ -139,7 +140,7 @@ $sex_code = $sex_code instanceof \BackedEnum ? (string) $sex_code->value : (stri
                         <?php $summaryStr = $fact->summary(); ?>
                         <?php $summaryPlace = $fact->place()->shortName(); ?>
                         <?php $fullPlace = $fact->place()->fullName(); ?>
-                        <?php $formattedPlace = $module->getAbbreviatedPlace($fullPlace, $places_format); ?>
+                        <?php $formattedPlace = Util::getAbbreviatedPlace($fullPlace, $places_format); ?>
                         <?php $summaryStr = str_replace($summaryPlace, $formattedPlace, $summaryStr) ?>
                         <?= $summaryStr ?>
                     <?php endforeach ?>
@@ -198,7 +199,7 @@ $sex_code = $sex_code instanceof \BackedEnum ? (string) $sex_code->value : (stri
                     $summaryStr = $event->summary();
                     $summaryPlace = $event->place()->shortName();
                     $fullPlace = $event->place()->fullName();
-                    $formattedPlace = $module->getAbbreviatedPlace($fullPlace, $places_format);
+                    $formattedPlace = Util::getAbbreviatedPlace($fullPlace, $places_format);
                     $out .= str_replace($summaryPlace, $formattedPlace, $summaryStr);
                     break;
                 }
@@ -228,7 +229,7 @@ $sex_code = $sex_code instanceof \BackedEnum ? (string) $sex_code->value : (stri
                     $summaryStr = $event->summary();
                     $summaryPlace = $event->place()->shortName();
                     $fullPlace = $event->place()->fullName();
-                    $formattedPlace = $module->getAbbreviatedPlace($fullPlace, $places_format);
+                    $formattedPlace = Util::getAbbreviatedPlace($fullPlace, $places_format);
                     $out .= str_replace($summaryPlace, $formattedPlace, $summaryStr);
                     unset($opt_tags[$key]);
                 }
@@ -258,7 +259,7 @@ $sex_code = $sex_code instanceof \BackedEnum ? (string) $sex_code->value : (stri
                 $summaryStr = $event->summary();
                 $summaryPlace = $event->place()->shortName();
                 $fullPlace = $event->place()->fullName();
-                $formattedPlace = $module->getAbbreviatedPlace($fullPlace, $places_format);
+                $formattedPlace = Util::getAbbreviatedPlace($fullPlace, $places_format);
                 $out .= str_replace($summaryPlace, $formattedPlace, $summaryStr);
                 if (in_array($deattag, $opt_tags, true)) {
                     unset($opt_tags[array_search($deattag, $opt_tags, true)]);
@@ -294,7 +295,7 @@ $sex_code = $sex_code instanceof \BackedEnum ? (string) $sex_code->value : (stri
                 $summaryStr = $event->summary();
                 $summaryPlace = $event->place()->shortName();
                 $fullPlace = $event->place()->fullName();
-                $formattedPlace = $module->getAbbreviatedPlace($fullPlace, $places_format);
+                $formattedPlace = Util::getAbbreviatedPlace($fullPlace, $places_format);
                 $out .= str_replace($summaryPlace, $formattedPlace, $summaryStr);
             }
         }

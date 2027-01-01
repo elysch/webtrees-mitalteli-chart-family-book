@@ -7,6 +7,7 @@ use Fisharebest\Webtrees\I18N;
 /**
  * Main settings page of the module.
  *
+ * @var array<string|int,string> $breadcrumbs Links of the breadcrumbs (URL => label; the current page without URL)
  * @var string                                                                                                                                                                                       $title
  * @var array{show_debug_level:bool,book_size:int,generations:int,places_format:int,spouses:bool,marriages:bool,divorces:bool,extra_images:bool,debug:int} $settings
  * @var bool                                                                                                                                                                                         $core_found                Whether the Family book chart of webtrees exists
@@ -49,6 +50,8 @@ $numbers = static function (int $min, int $max): array {
 };
 
 ?>
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
+
 <h1><?= e($title) ?></h1>
 
 <form method="post" action="<?= e($action_url) ?>" id="fb-settings">

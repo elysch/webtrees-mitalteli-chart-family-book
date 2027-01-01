@@ -355,7 +355,7 @@ final class SelfTestCases
                         $problems = array_merge($problems, self::differences(['generations' => $value], $module::normalizeSettings(['generations' => (string) $value])));
                     }
 
-                    foreach ([0, 5, 10, 20, 30] as $value) {
+                    foreach ([0, 5, 10, 20, 30, 40] as $value) {
                         $problems = array_merge($problems, self::differences(['places_format' => $value], $module::normalizeSettings(['places_format' => (string) $value])));
                     }
 
@@ -391,7 +391,7 @@ final class SelfTestCases
                         $problems = array_merge($problems, self::differences(['generations' => 8], $module::normalizeSettings(['generations' => $value]), 'generations "' . $value . '": '));
                     }
 
-                    foreach (['1', '7', '40', '-5', 'x', ''] as $value) {
+                    foreach (['1', '7', '50', '-5', 'x', ''] as $value) {
                         $problems = array_merge($problems, self::differences(['places_format' => 0], $module::normalizeSettings(['places_format' => $value]), 'places_format "' . $value . '": '));
                     }
 
@@ -429,7 +429,187 @@ final class SelfTestCases
                     return self::differences($original, $module::normalizeSettings($stored));
                 },
             ],
+            'i18n-format-validation' => [
+                'title'       => I18N::translate('I18N and PLAC format handling'),
+                'description' => I18N::translate('Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.'),
+                'check'       => static function () use ($module): array {
+                    $problems = [];
+                    $formats  = [
+                        ['plain text', 0, true],
+                        ['100%% complete', 0, true],
+                        ['%s', 1, true],
+                        ['%1$s %2$d', 2, true],
+                        ['%*.*f', 3, true],
+                        ['%1$*2$.*3$f', 3, true],
+                        ['%s', 0, false],
+                        ['%2$s', 1, false],
+                        ['100%', 0, false],
+                        ['%q', 1, false],
+                        ['trailing %', 0, false],
+                    ];
+
+                    foreach ($formats as [$format, $maxArgs, $expected]) {
+                        $actual = Util::isValidI18NFormat($format, $maxArgs);
+                        if ($actual !== $expected) {
+                            $problems[] = 'isValidI18NFormat(' . var_export($format, true) . ', ' . $maxArgs . '): expected ' . var_export($expected, true) . ', found ' . var_export($actual, true);
+                        }
+                    }
+
+                    foreach ([
+                        'Testville, Some State, 100%'   => 'Testville, 100%',
+                        'Testville, Some State, %s'     => 'Testville, %s',
+                        'Testville, Some State, %2$s'   => 'Testville, %2$s',
+                        'Testville, Some State, %q'     => 'Testville, %q',
+                        'Testville, Some State, 100%%' => 'Testville, 100%',
+                    ] as $place => $expected) {
+                        $problems = array_merge($problems, self::placeProblems($place, [
+                            $module::OPTION_CITY_AND_COUNTRY => $expected,
+                        ]));
+                    }
+
+                    foreach ([1, 2] as $count) {
+                        $expected = I18N::plural('%s place', '%s places', $count, I18N::number($count));
+                        $actual   = Util::safePlural('%s place', '%s places', $count);
+                        $problems = array_merge($problems, self::differences(
+                            ['plural' => $expected],
+                            ['plural' => $actual],
+                            'safePlural count ' . $count . ': '
+                        ));
+                    }
+
+                    foreach ([['%2$s place', '%s places'], ['%d place', '100% places']] as [$singular, $plural]) {
+                        try {
+                            Util::safePlural($singular, $plural, 1);
+                            $problems[] = 'safePlural accepted invalid formats: ' . var_export([$singular, $plural], true);
+                        } catch (\InvalidArgumentException $exception) {
+                            // Expected: plural strings must only consume the count argument.
+                        }
+                    }
+
+                    return $problems;
+                },
+            ],
+            'places-full-name' => [
+                'title'       => I18N::translate('Places: country written with its full name'),
+                'description' => I18N::translate('The country is shown correctly as full name, 2 letter code and 3 letter code.'),
+                'check'       => static function (): array {
+                    return self::countryProblems('Mexico', 'Mexico');
+                },
+            ],
+            'places-iso2' => [
+                'title'       => I18N::translate('Places: country written as a 2 letter code'),
+                'description' => I18N::translate('The country is shown correctly as full name, 2 letter code and 3 letter code.'),
+                'check'       => static function (): array {
+                    return self::countryProblems('MX', 'Mexico');
+                },
+            ],
+            'places-iso3' => [
+                'title'       => I18N::translate('Places: country written as a 3 letter code'),
+                'description' => I18N::translate('The country is shown correctly as full name, 2 letter code and 3 letter code.'),
+                'check'       => static function (): array {
+                    return self::countryProblems('MEX', 'Mexico');
+                },
+            ],
+            'places-unknown' => [
+                'title'       => I18N::translate('Places: a country that is not recognised'),
+                'description' => I18N::translate('A country that is not in the lists is shown exactly as it was received.'),
+                'check'       => static function () use ($module): array {
+                    $problems = [];
+
+                    // "%" and escaped HTML must not break or change anything.
+                    foreach (['Narnia', 'Illinois', 'XX', 'XXX', '100% %s', '&lt;script&gt;alert(1)&lt;/script&gt;'] as $country) {
+                        $place    = 'Testville, ' . $country;
+                        $expected = [$module::OPTION_CITY_AND_COUNTRY => $place, $module::OPTION_2_LETTER_ISO => $place, $module::OPTION_3_LETTER_ISO => $place];
+                        $problems = array_merge($problems, self::placeProblems('Testville, Some State, ' . $country, $expected));
+                    }
+
+                    return $problems;
+                },
+            ],
+            'places-unchanged' => [
+                'title'       => I18N::translate('Places: full place and city only'),
+                'description' => I18N::translate('The full place is never changed and the city only option shows the first part.'),
+                'check'       => static function () use ($module): array {
+                    $problems = [];
+
+                    foreach (['Mexico', 'MX', 'MEX', 'Narnia'] as $country) {
+                        $place    = 'Testville, Some State, ' . $country;
+                        $problems = array_merge($problems, self::placeProblems($place, [$module::OPTION_UNCHANGED_PLACE_NAME => $place, $module::OPTION_CITY_ONLY => 'Testville']));
+                    }
+
+                    return $problems;
+                },
+            ],
+            'places-variants' => [
+                'title'       => I18N::translate('Places: unusual ways of writing a place'),
+                'description' => I18N::translate('Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.'),
+                'check'       => static function () use ($module): array {
+                    $mexico = I18N::translate('Mexico');
+                    $cases  = [
+                        '  Testville ,  Some State ,  mx  ' => ['Testville, ' . $mexico, 'Testville, MX', 'Testville, MEX', '  Testville ,  Some State , ' . $mexico],
+                        'Testville, Some State, mex'        => ['Testville, ' . $mexico, 'Testville, MX', 'Testville, MEX', 'Testville, Some State, ' . $mexico],
+                        'MX'                                => [$mexico, 'MX', 'MEX', $mexico],
+                        'MEX'                               => [$mexico, 'MX', 'MEX', $mexico],
+                        '<bdi>Testville, MEX</bdi>'         => ['<bdi>Testville, ' . $mexico . '</bdi>', '<bdi>Testville, MX</bdi>', '<bdi>Testville, MEX</bdi>', '<bdi>Testville, ' . $mexico . '</bdi>'],
+                        'Narnia'                            => ['Narnia', 'Narnia', 'Narnia', 'Narnia'],
+                    ];
+                    $problems = [];
+
+                    foreach ($cases as $place => $expected) {
+                        $problems = array_merge($problems, self::placeProblems($place, [
+                            $module::OPTION_CITY_AND_COUNTRY => $expected[0],
+                            $module::OPTION_2_LETTER_ISO     => $expected[1],
+                            $module::OPTION_3_LETTER_ISO     => $expected[2],
+                            $module::OPTION_FULL_PLACE_NAME  => $expected[3],
+                        ]));
+                    }
+
+                    // Capital letters with accents, and an apostrophe escaped by webtrees.
+                    foreach (['MÉXICO' => 'MX', 'Côte d&#039;Ivoire' => 'CI'] as $country => $code) {
+                        $problems = array_merge($problems, self::placeProblems('Testville, ' . $country, [$module::OPTION_2_LETTER_ISO => 'Testville, ' . $code]));
+                    }
+
+                    return $problems;
+                },
+            ],
         ];
+    }
+
+    /**
+     * Formats one place with every given option.
+     *
+     * @param array<int,string> $expected Option => expected text
+     *
+     * @return array<int,string>
+     */
+    private static function placeProblems(string $place, array $expected): array
+    {
+        $found = [];
+
+        foreach (array_keys($expected) as $option) {
+            $found[$option] = Util::getAbbreviatedPlace($place, $option);
+        }
+
+        return self::differences($expected, $found, '"' . $place . '", option ');
+    }
+
+    /**
+     * One country, however it is written in the place, in the three country formats.
+     *
+     * @return array<int,string>
+     */
+    private static function countryProblems(string $written, string $name): array
+    {
+        $module = EnhancedFamilyBookChartModule::class;
+        // A full name is translated as written; a code is first converted to the English name.
+        $full = I18N::translate($name);
+
+        return self::placeProblems('Testville, Some State, ' . $written, [
+            $module::OPTION_FULL_PLACE_NAME => 'Testville, Some State, ' . $full,
+            $module::OPTION_CITY_AND_COUNTRY => 'Testville, ' . $full,
+            $module::OPTION_2_LETTER_ISO     => 'Testville, MX',
+            $module::OPTION_3_LETTER_ISO     => 'Testville, MEX',
+        ]);
     }
 
     /** Number of blocks of ancestors that the chart draws for that many generations (the missing ones are drawn empty). */

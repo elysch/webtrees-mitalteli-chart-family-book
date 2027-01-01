@@ -35,6 +35,7 @@
     "Enhanced family book" => 'Družinska knjiga (izboljšana)', // FamilyBookChartEnhancedModule.php - function title()
     "A chart of an individual’s ancestors and descendants, as a family book (enhanced with marriages, images, and more)." => 'Prikaz prednikov in potomcev posameznika v obliki družinske knjige (obogaten s porokami, slikami in drugimi podatki)."', // FamilyBookChartEnhancedModule.php - function description()
     "Enhanced family book of %s" => 'Družinska knjiga za %s', // FamilyBookChartEnhancedModule.php - function chartTitle()
+    "Unchanged place name" => 'Ne spremenjen naziv kraja', // FamilyBookChartEnhancedModule.php
     "Full place name" => 'Polni naziv kraja', // FamilyBookChartEnhancedModule.php
     "City only" => "samo kraj",   // FamilyBookChartEnhancedModule.php
     "City and country" => "kraj in država",   // FamilyBookChartEnhancedModule.php
@@ -43,7 +44,7 @@
 
     // Settings page, self-tests and loading animation
     'This can take a while with many generations.' => 'To lahko traja nekaj časa, če je generacij veliko.',
-    'Settings of the enhanced family book chart' => 'Nastavitve izboljšanega diagrama družinske knjige',
+    '%1$s Settings of the enhanced family book chart' => '%1$s Nastavitve izboljšanega diagrama družinske knjige',
     'Building the chart…' => 'Diagram se ustvarja …',
     'Preparing the report…' => 'Poročilo se pripravlja …',
     'Charts menu' => 'Meni diagramov',
@@ -80,8 +81,10 @@
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Namenoma pokvarjena risba mora biti s preverjanjem povezovalnih črt prijavljena kot neuspešna.',
     'The tests detect a line that goes past its junction' => 'Testi zaznajo črto, ki gre čez svoj stik',
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Navpična črta, ki se nadaljuje mimo črte, ki jo povezuje, mora biti s preverjanjem povezovalnih črt prijavljena kot neuspešna.',
-    'Self-tests of the chart layout' => 'Samodejni testi postavitve diagrama',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
     'Settings: values when nothing has been saved' => 'Nastavitve: vrednosti, kadar ni nič shranjeno',
+    'I18N and PLAC format handling' => 'Obravnava formatov I18N in PLAC',
+    'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Veljavni formati sprintf, nevarne vrednosti PLAC in množinske nize se obravnavajo varno.',
     'The debug level is hidden and the options of the chart have their usual values.' => 'Raven razhroščevanja je skrita, možnosti diagrama pa imajo običajne vrednosti.',
     'Settings: valid values are kept' => 'Nastavitve: veljavne vrednosti se ohranijo',
     'Every allowed value of every option is accepted, including the limits of the ranges.' => 'Vsaka dovoljena vrednost vsake možnosti je sprejeta, vključno z mejami območij.',
@@ -143,5 +146,15 @@
     'The option writes the same status as the check box of the modules list: "disabled" when it is ticked and "enabled" when it is not.' => 'Možnost zapiše isto stanje kot potrditveno polje na seznamu modulov: »disabled«, kadar je označena, in »enabled«, kadar ni.',
     'Settings: the webtrees "Family book" chart can be found' => 'Nastavitve: diagram »Družinska knjiga« programa webtrees je mogoče najti',
     'The option needs the module of webtrees named family_book_chart. Here its state is only read, never changed.' => 'Možnost potrebuje modul programa webtrees z imenom family_book_chart. Tu se njegovo stanje samo prebere, nikoli ne spremeni.',
+    'Places: country written with its full name' => 'Kraji: država, zapisana s polnim imenom',
+    'Places: country written as a 2 letter code' => 'Kraji: država, zapisana z dvočrkovno kodo',
+    'Places: country written as a 3 letter code' => 'Kraji: država, zapisana s tričrkovno kodo',
+    'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'Država je pravilno prikazana s polnim imenom, dvočrkovno kodo in tričrkovno kodo.',
+    'Places: a country that is not recognised' => 'Kraji: neprepoznana država',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Država, ki je ni na seznamih, je prikazana natanko tako, kot je bila prejeta.',
+    'Places: full place and city only' => 'Kraji: celoten kraj in samo mesto',
+    'The full place is never changed and the city only option shows the first part.' => 'Celoten kraj se nikoli ne spremeni, možnost samo mesta pa prikaže prvi del.',
+    'Places: unusual ways of writing a place' => 'Kraji: neobičajni zapisi kraja',
+    'Spaces, capital letters, accents, a country alone and HTML from webtrees are handled.' => 'Obravnavajo se presledki, velike črke, naglasi, samostojna država in HTML iz webtrees.',
 ];
 ?>
