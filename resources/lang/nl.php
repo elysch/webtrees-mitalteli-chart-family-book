@@ -7,7 +7,7 @@
     "Family of %s" => 'Gezin van %s', // resources\views\modules\mitalteli-family-book-chart\chart.phtml
     #"Individual" => 'Persoon', // resources\views\modules\mitalteli-family-book-chart\page.phtml - Already included in webtrees translations
     "Generations" => 'Generaties', // resources\views\modules\mitalteli-family-book-chart\page.phtml
-    "Descendant generations" => 'Generaties nakomelingen', // resources\views\modules\mitalteli-family-book-chart\page.phtml
+    "Descendant generations" => 'Nakomelingengeneraties', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     "Places format" => 'Plaatsnaamformaat', // resources\views\modules\mitalteli-family-book-chart\page.phtml
     #"Spouses" => 'Partners', // resources\views\modules\mitalteli-family-book-chart\page.phtml - Already included in webtrees translations
     "Show spouses" => 'Toon partners', // resources\views\modules\mitalteli-family-book-chart\page.phtml
@@ -81,7 +81,7 @@
     'A deliberately broken drawing must be reported as failed by the connector check.' => 'Een opzettelijk kapotte tekening moet door de controle van de verbindingslijnen als mislukt worden gemeld.',
     'The tests detect a line that goes past its junction' => 'De tests detecteren een lijn die voorbij zijn aansluiting doorloopt',
     'A vertical line that continues beyond the line it joins must be reported as failed by the connector check.' => 'Een verticale lijn die doorloopt voorbij de lijn die hij verbindt, moet door de controle van de verbindingslijnen als mislukt worden gemeld.',
-    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s Self-tests of the enhanced family book chart layout',
+    '%1$s Self-tests of the enhanced family book chart layout' => '%1$s zelftests van de verbeterde diagramindeling van het familieboek',
     'Settings: values when nothing has been saved' => 'Instellingen: waarden wanneer er niets is opgeslagen',
     'I18N and PLAC format handling' => 'Verwerking van I18N- en PLAC-indelingen',
     'Valid sprintf formats, unsafe PLAC values, and plural strings are handled safely.' => 'Geldige sprintf-indelingen, onveilige PLAC-waarden en meervoudsstrings worden veilig verwerkt.',
@@ -150,8 +150,8 @@
     'Places: country written as a 2 letter code' => 'Plaatsen: land als 2-lettercode',
     'Places: country written as a 3 letter code' => 'Plaatsen: land als 3-lettercode',
     'The country is shown correctly as full name, 2 letter code and 3 letter code.' => 'Het land wordt correct getoond als volledige naam, 2-lettercode en 3-lettercode.',
-    'Places: a country that is not recognised' => 'Plaatsen: niet herkend land',
-    'A country that is not in the lists is shown exactly as it was received.' => 'Een land dat niet in de lijsten staat, wordt precies zoals ontvangen getoond.',
+    'Places: a country that is not recognised' => 'Plaatsen: niet-herkend land',
+    'A country that is not in the lists is shown exactly as it was received.' => 'Een land dat niet in de lijsten voorkomt, wordt precies zo getoond als het is ontvangen.',
     'Places: full place and city only' => 'Plaatsen: volledige plaats en alleen stad',
     'The full place is never changed and the city only option shows the first part.' => 'De volledige plaats wordt nooit gewijzigd en de optie alleen stad toont het eerste deel.',
     'Places: unusual ways of writing a place' => 'Plaatsen: ongebruikelijke schrijfwijzen',
